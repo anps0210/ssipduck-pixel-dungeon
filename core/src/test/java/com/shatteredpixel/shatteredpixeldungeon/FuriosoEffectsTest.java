@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoTiming;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects.Clip;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects.Cue;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso;
@@ -33,13 +34,13 @@ public class FuriosoEffectsTest {
     @Test public void separateHitsLandOnExistingAudioCuesAndFinalDamageTime(){
         Cue[] cues=FuriosoEffects.choreography();
         int[] indices={5,6,7,13,14,15};
-        float[] audio={3.30f,3.68f,4.17f,8.82f,9.45f,WndFurioso.STRIKES};
+        float[] audio={3.30f,3.49f,3.735f,8.385f,9.015f,WndFurioso.STRIKES};
         for(int i=0;i<indices.length;i++){
             Cue cue=cues[indices[i]];
             assertEquals(audio[i],cue.start+cue.hitDelay,.00001f);
             assertEquals(-1,cue.hitFrame(audio[i]-.001f));
             assertEquals(0,cue.hitFrame(audio[i]+.001f));
-            assertTrue(cue.swingFrame(audio[i])>=0);
+            assertTrue(cue.swingFrame(audio[i]+.0001f)>=0);
             assertTrue(cue.start+cue.hitDelay+cue.hit.duration()<WndFurioso.SOUND_DURATION-WndFurioso.RETURN);
         }
     }
@@ -55,6 +56,42 @@ public class FuriosoEffectsTest {
         }
         assertEquals(12,Clip.FINAL.count());
         assertEquals(12,Clip.GREATSWORD.count());
+    }
+    @Test public void daggerIntervalsHalveWithoutDesynchronizingMovement(){
+        Cue[] cues=FuriosoEffects.choreography();
+        float first=cues[5].start+cues[5].hitDelay;
+        float second=cues[6].start+cues[6].hitDelay;
+        float third=cues[7].start+cues[7].hitDelay;
+        assertEquals(.19f,second-first,.0001f);
+        assertEquals(.245f,third-second,.0001f);
+        assertEquals(first,WndFurioso.audioTime(1.59f),.0001f);
+        assertEquals(second,WndFurioso.audioTime(1.82f),.0001f);
+        assertEquals(third,WndFurioso.audioTime(2.05f),.0001f);
+        assertEquals(WndFurioso.ZOOM,WndFurioso.ENTER,0); // no startup-sound waiting period
+    }
+    @Test public void risingFollowThroughFacesAwayThenTurnsForFinalSlash(){
+        assertFalse(FuriosoTiming.facingAway(FuriosoTiming.clock(8.82f)));
+        assertTrue(FuriosoTiming.facingAway(FuriosoTiming.clock(9.45f)));
+        assertTrue(FuriosoTiming.facingAway(FuriosoTiming.clock(10f)));
+        assertFalse(FuriosoTiming.facingAway(FuriosoTiming.clock(10.10f)));
+        assertTrue(FuriosoEffects.swingCenterX(Clip.UP,-1,60,120,40,20)<60);
+        assertTrue(FuriosoEffects.swingCenterX(Clip.FINAL,1,60,120,40,20)>60);
+        assertTrue(FuriosoEffects.swingFlipped(Clip.UP,-1));
+        assertTrue(FuriosoEffects.swingFlipped(Clip.FINAL,1));
+        assertTrue(FuriosoEffects.swingFlipped(Clip.LANCE,1));
+        assertFalse(FuriosoEffects.swingFlipped(Clip.LANCE,-1));
+    }
+    @Test public void largeSizesStayUnchangedAndFlashesAreBrief(){
+        for(Clip clip:new Clip[]{Clip.GREATSWORD,Clip.FINAL,Clip.DUAL_HIT})
+            assertEquals(1f,FuriosoEffects.sizeMultiplier(clip),0);
+        for(Clip clip:new Clip[]{Clip.PISTOL,Clip.LANCE,Clip.HAMMER,Clip.KATANA,Clip.DAGGER,Clip.MACE,Clip.HATCHET,Clip.SHOTGUN,Clip.DOWN,Clip.UP})
+            assertEquals(1.3f,FuriosoEffects.sizeMultiplier(clip),0);
+        for(float cue:new float[]{1.34f,2.78f,6.22f,7.12f,7.84f,10.47f}){
+            float time=FuriosoTiming.clock(cue);
+            assertEquals(0,FuriosoTiming.flash(time-.001f),0);
+            assertTrue(FuriosoTiming.flash(time+.015f)>0);
+            assertEquals(0,FuriosoTiming.flash(time+.13f),0);
+        }
     }
     @Test public void shippedAtlasHasEveryReferencedCellAndFixedBounds() throws Exception {
         BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));

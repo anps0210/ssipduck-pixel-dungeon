@@ -52,7 +52,8 @@ public class FuriosoEffects extends Group {
         public final float start,hitDelay;
         public final int direction;
         Cue(Clip swing,Clip hit,float start,float hitDelay,int direction){
-            this.swing=swing;this.hit=hit;this.start=start;this.hitDelay=hitDelay;this.direction=direction;
+            this.swing=swing;this.hit=hit;this.start=FuriosoTiming.clock(start);
+            this.hitDelay=FuriosoTiming.clock(start+hitDelay)-this.start;this.direction=direction;
         }
         public int swingFrame(float clock){return swing.frameAt(clock-start);}
         public int hitFrame(float clock){return hit==null?-1:hit.frameAt(clock-start-hitDelay);}
@@ -70,7 +71,7 @@ public class FuriosoEffects extends Group {
         new Cue(Clip.GREATSWORD,null,6.05f,0,1),
         new Cue(Clip.DUAL_HIT,null,7.045f,0,1), new Cue(Clip.SHOTGUN,null,7.77f,0,-1),
         new Cue(Clip.DOWN,Clip.DOWN_HIT,8.745f,.075f,-1),
-        new Cue(Clip.UP,Clip.UP_HIT,9.415f,.035f,-1),
+        new Cue(Clip.UP,Clip.UP_HIT,9.45f,0,-1),
         new Cue(Clip.FINAL,Clip.FINAL_HIT,10.34f,.13f,1)
     };}
     private static class Layer {
@@ -112,23 +113,35 @@ public class FuriosoEffects extends Group {
                 boolean large=clip==Clip.GREATSWORD || clip==Clip.FINAL || clip==Clip.DUAL_HIT;
                 if(large)desired=Math.max(desired*1.45f,body*3.2f);
                 if(clip==Clip.PISTOL || clip==Clip.SHOTGUN)desired=body*.9f;
-                layer.scale=Math.min(desired/clip.width(),Math.min(stageWidth*(large?.85f:.65f)/clip.width(),stageHeight*(large?.70f:.5f)/clip.height()));
+                layer.scale=Math.min(desired/clip.width(),Math.min(stageWidth*(large?.85f:.65f)/clip.width(),stageHeight*(large?.70f:.5f)/clip.height()))*sizeMultiplier(clip);
             }
             float sx=tx,sy=ty;
             // Place the convex cutting edge on the target, with the arc extending back to Roland.
-            if(clip.arc())sx=tx-cue.direction*clip.width()*layer.scale*.5f;
+            if(clip.arc())sx=swingCenterX(clip,cue.direction,px,tx,clip.width()*layer.scale,player.width*player.scale.x);
+            if(clip==Clip.UP)sy=player.y+body*.55f;
             if(clip==Clip.LANCE || clip==Clip.DAGGER)sx=tx-cue.direction*clip.width()*layer.scale*.25f;
             if(clip==Clip.GREATSWORD)sy=target.y+target.height*target.scale.y-clip.height()*layer.scale*.5f;
             if(frame>=0)place(layer.swing,clip,frame,sx,sy,layer.scale,layer.scale,
-                    clip.nativeLeft() ? cue.direction>0 : cue.direction<0,opacity);
+                    swingFlipped(clip,cue.direction),opacity);
             if(hitFrame>=0){
                 Clip hit=cue.hit;float hx=layer.scale,hy=layer.scale;
-                if(hit==Clip.DAGGER_HIT)hx=Math.min(stageWidth*.8f,body*4.5f)/hit.width();
+                if(hit==Clip.DAGGER_HIT)hx=Math.min(stageWidth*.8f,body*4.5f*sizeMultiplier(clip))/hit.width();
                 else if(hit==Clip.FINAL_HIT)hx=Math.min(stageWidth*.8f,clip.height()*layer.scale*2.2f)/hit.width();
                 else hy=Math.min(stageHeight*.75f,clip.height()*layer.scale*1.6f)/hit.height();
                 place(layer.hit,hit,hitFrame,tx,ty,hx,hy,cue.direction<0,opacity);
             }
         }
+    }
+    public static float sizeMultiplier(Clip clip){
+        return clip==Clip.GREATSWORD || clip==Clip.FINAL || clip==Clip.DUAL_HIT ? 1f : 1.3f;
+    }
+    public static boolean swingFlipped(Clip clip,int direction){
+        return clip.nativeLeft() ? direction>0 : direction<0;
+    }
+    public static float swingCenterX(Clip clip,int direction,float playerX,float targetX,float effectWidth,float playerWidth){
+        // Rising cut follows through in front of Roland, while its hit stays on the enemy.
+        if(clip==Clip.UP)return playerX+direction*(playerWidth*.5f+effectWidth*.5f);
+        return targetX-direction*effectWidth*.5f;
     }
     private void place(Image image,Clip clip,int frame,float cx,float cy,float sx,float sy,boolean flip,float opacity){
         image.flipHorizontal=flip;
@@ -138,7 +151,7 @@ public class FuriosoEffects extends Group {
         float left=flip?64-clip.right:clip.left;
         float right=flip?64-clip.left:clip.right;
         cx=Math.max(clip.width()*sx/2+2,Math.min(stageWidth-clip.width()*sx/2-2,cx));
-        cy=Math.max(clip.height()*sy/2+2,Math.min(stageHeight-clip.height()*sy/2-2,cy));
+        cy=Math.max(stageHeight*.12f+clip.height()*sy/2+2,Math.min(stageHeight*.88f-clip.height()*sy/2-2,cy));
         image.x=cx-(left+right)*sx/2;
         image.y=cy-(clip.top+clip.bottom)*sy/2;
     }

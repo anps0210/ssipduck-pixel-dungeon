@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoTiming;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -15,9 +16,9 @@ import com.watabou.utils.PointF;
 
 /** Presentation only: never moves actors, rolls damage, or advances game time. */
 public class WndFurioso extends Window {
-    public static final float INTRO=1.104f, ZOOM=.45f;
-    public static final float ENTER=INTRO+ZOOM, STRIKES=10.47f, RETURN=.5f;
-    public static final float SOUND_DURATION=13.696f;
+    public static final float ZOOM=.45f;
+    public static final float ENTER=ZOOM, STRIKES=FuriosoTiming.clock(10.47f), RETURN=.5f;
+    public static final float SOUND_DURATION=FuriosoTiming.clock(13.696f);
     public static final float HOLD=SOUND_DURATION-STRIKES-RETURN;
     // Original choreography cues mapped to transients in the supplied audio (seconds).
     private static final float[][] AUDIO_CUES={
@@ -35,7 +36,7 @@ public class WndFurioso extends Window {
         if(cue<=0)return 0;
         for(int i=1;i<AUDIO_CUES.length;i++)if(cue<=AUDIO_CUES[i][0]){
             float p=(cue-AUDIO_CUES[i-1][0])/(AUDIO_CUES[i][0]-AUDIO_CUES[i-1][0]);
-            return AUDIO_CUES[i-1][1]+p*(AUDIO_CUES[i][1]-AUDIO_CUES[i-1][1]);
+            return FuriosoTiming.clock(AUDIO_CUES[i-1][1]+p*(AUDIO_CUES[i][1]-AUDIO_CUES[i-1][1]));
         }
         return STRIKES;
     }
@@ -95,7 +96,7 @@ public class WndFurioso extends Window {
         float[] frame=MOTION[index];
         if(column!=1 || frame[0]<1.34f)return frame[column];
         // Use a stable anchor so target recoil doesn't drag Roland along with it.
-        float anchor=frame[0]<=8.05f?.49f:-.18f;
+        float anchor=frame[0]<=FuriosoTiming.clock(8.05f)?.49f:-.18f;
         float delta=frame[1]-anchor;
         float distance=minimumGap+Math.max(0,Math.abs(delta)-.20f)*.4f;
         return anchor+Math.copySign(distance,delta);
@@ -106,7 +107,7 @@ public class WndFurioso extends Window {
     private final Char enemy;
     private final Image player, target;
     private final FuriosoEffects effects;
-    private final ColorBlock dim;
+    private final ColorBlock dim, flash, topBar, bottomBar;
     private final PointF playerStart, targetStart;
     private final float playerScale,targetScale,stageScale,targetStageScale;
     private final boolean playerVisible,targetVisible;
@@ -134,6 +135,9 @@ public class WndFurioso extends Window {
         add(target);
         effects=new FuriosoEffects(width,height);add(effects);
         add(player);
+        flash=new ColorBlock(width,height,0xFFFFFFFF);flash.alpha(0);add(flash);
+        topBar=new ColorBlock(width,0,0xFF000000);add(topBar);
+        bottomBar=new ColorBlock(width,0,0xFF000000);add(bottomBar);
         pose(0);
     }
     private PointF screenPosition(Image image){
@@ -144,10 +148,14 @@ public class WndFurioso extends Window {
         image.scale.set(scale);image.x=x;image.y=y;
     }
     private void pose(float time){
-        float enter=smooth(Math.max(0,Math.min(1,(time-INTRO)/ZOOM)));
+        float enter=smooth(Math.max(0,Math.min(1,time/ZOOM)));
         float back=smooth(Math.max(0,Math.min(1,(time-IMPACT-HOLD)/RETURN)));
         float blend=enter*(1-back);
         dim.alpha(.86f*blend);
+        float barHeight=height*.12f*blend;
+        topBar.size(width,barHeight);
+        bottomBar.size(width,barHeight);bottomBar.y=height-barHeight;
+        flash.alpha(FuriosoTiming.flash(time-ENTER)*blend);
         float floor=height*.57f;
         float phase=Math.max(0,Math.min(STRIKES,time-ENTER));
         float span=width*.28f;
@@ -162,7 +170,7 @@ public class WndFurioso extends Window {
         float py=floor-player.height*stageScale+motion(phase,1)*span;
         place(player,playerStart.x+(px-playerStart.x)*blend,playerStart.y+(py-playerStart.y)*blend,playerScale+(stageScale-playerScale)*blend);
         place(target,targetStart.x+(tx-targetStart.x)*blend,targetStart.y+(ty-targetStart.y)*blend,targetScale+(targetStageScale-targetScale)*blend);
-        player.flipHorizontal=playerCenter>targetCenter;player.frame(player.frame());
+        player.flipHorizontal=FuriosoTiming.facingAway(phase) || playerCenter>targetCenter;player.frame(player.frame());
         target.flipHorizontal=targetCenter>playerCenter;target.frame(target.frame());
         if(applied && !enemy.isAlive())target.alpha(1-back);
         effects.pose(time-ENTER,player,target,blend);

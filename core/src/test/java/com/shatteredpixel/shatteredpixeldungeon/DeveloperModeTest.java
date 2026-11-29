@@ -103,8 +103,8 @@ public class DeveloperModeTest {
     @Test public void furiosoAudioCuesMatchImpactsAndPreserveFinalReverb(){
         assertEquals(.20f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(.21f),.0001f);
         assertEquals(.71f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(.45f),.0001f);
-        assertEquals(7.84f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(3.53f),.0001f);
-        assertEquals(10.47f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.STRIKES,0);
+        assertEquals(7.405f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(3.53f),.0001f);
+        assertEquals(10.035f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.STRIKES,.0001f);
         assertEquals(com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.SOUND_DURATION,
             com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.DURATION-com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.ENTER,.0001f);
         float previous=-1;
