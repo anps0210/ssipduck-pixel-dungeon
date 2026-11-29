@@ -21,20 +21,16 @@ public final class FuriosoTiming {
     private static final float[] HITS={.20f,.71f,1.34f,1.96f,2.78f,3.30f,3.68f,4.17f,4.92f,5.59f,6.22f,7.12f,7.84f,8.82f,9.45f,10.47f};
     private static final float[] BAR_ANGLES={-1.5f,1.5f,-3,3,-2,-3,3,-3.5f,2.5f,-2.5f,3.5f,-3,-3,3,-3,3.5f};
     public static float letterbox(float time){
-        float extra=0;
+        float previous=0;
         for(float cue:HITS){
             float hit=clock(cue);
-            float start=cue==10.47f?clock(FINAL_START):hit-.22f;
-            float amount=cue==10.47f?.09f:.065f;
-            if(time>=start && time<hit){
-                float p=(time-start)/(hit-start);
-                extra=Math.max(extra,amount*p*p*(3-2*p));
-            }else if(time>=hit && time<hit+.08f){
-                float p=1-(time-hit)/.08f;
-                extra=Math.max(extra,amount*p*p*(3-2*p));
+            if(time<hit){
+                float p=Math.max(0,(time-previous)/(hit-previous));
+                return LETTERBOX+(cue==10.47f?.09f:.065f)*p;
             }
+            previous=hit;
         }
-        return LETTERBOX+extra;
+        return LETTERBOX;
     }
     public static float barAngle(float time){
         float previous=0;

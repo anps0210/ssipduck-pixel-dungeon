@@ -123,7 +123,7 @@ public class FuriosoEffectsTest {
     @Test public void finalTempoAndLetterboxShareTheActualImpactClock(){
         float start=FuriosoTiming.clock(10.10f),hit=FuriosoTiming.clock(10.47f);
         assertEquals(.37f*1.3f,hit-start,.0001f);
-        assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(start),.0001f);
+        assertTrue(FuriosoTiming.letterbox(start)>FuriosoTiming.LETTERBOX);
         assertTrue(FuriosoTiming.letterbox(start+.2f)>FuriosoTiming.letterbox(start+.1f));
         assertTrue(FuriosoTiming.letterbox(hit-.001f)>.24f);
         assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit+.081f),0);
@@ -148,7 +148,7 @@ public class FuriosoEffectsTest {
         for(float source:new float[]{.20f,.71f,1.34f,1.96f,2.78f,4.92f,5.59f,6.22f,7.12f,7.84f,8.82f,9.45f}){
             float hit=FuriosoTiming.clock(source);
             assertTrue(FuriosoTiming.letterbox(hit-.03f)>FuriosoTiming.letterbox(hit-.18f));
-            assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit+.09f),.0001f);
+            assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit),.0001f);
             assertEquals(FuriosoTiming.barAngle(hit+.08f),FuriosoTiming.barAngle(hit+.25f),.0001f);
             assertTrue(Math.abs(FuriosoTiming.barAngle(hit+.25f))>1);
         }
@@ -161,6 +161,25 @@ public class FuriosoEffectsTest {
         WndFurioso.restoreVisibility(dead,true); // Previously dereferenced the removed sprite at exit.
         WndFurioso.restoreVisibility(new com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero(),true);
         WndFurioso.restoreVisibility(null,true);
+    }
+    @Test public void barsGrowThroughoutEachIntervalAndResetExactlyOnHit(){
+        float previous=0;
+        for(float source:new float[]{.20f,.71f,1.34f,1.96f,2.78f,3.30f,3.68f,4.17f,4.92f,5.59f,6.22f,7.12f,7.84f,8.82f,9.45f,10.47f}){
+            float hit=FuriosoTiming.clock(source),gap=hit-previous;
+            assertTrue(FuriosoTiming.letterbox(previous+gap*.2f)>FuriosoTiming.LETTERBOX);
+            assertTrue(FuriosoTiming.letterbox(previous+gap*.6f)>FuriosoTiming.letterbox(previous+gap*.2f));
+            assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit),.0001f);
+            previous=hit;
+        }
+    }
+    @Test public void musicFadesAtBothEndsAndFinalVoiceFinishesWithWindow(){
+        float duration=WndFurioso.DURATION;
+        assertEquals(0,com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.envelope(0,duration),0);
+        assertEquals(.5f,com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.envelope(.4f,duration),.0001f);
+        assertEquals(1,com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.envelope(2,duration),0);
+        assertEquals(0,com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.envelope(duration,duration),0);
+        assertEquals(duration,com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.finalVoiceStart(duration)
+            +com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio.FINAL_VOICE_DURATION,.0001f);
     }
     @Test public void shippedAtlasHasEveryReferencedCellAndFixedBounds() throws Exception {
         BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));

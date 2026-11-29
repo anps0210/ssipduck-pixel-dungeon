@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoTiming;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoAudio;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -117,7 +118,8 @@ public class WndFurioso extends Window {
     private float elapsed;
     private boolean applied,finished,soundStarted;
     private long soundId=-1, introSoundId=-1;
-    private boolean introStarted;
+    private boolean introStarted,closeQueued;
+    private FuriosoAudio audio;
 
     public WndFurioso(Hero hero,Char enemy,Runnable impact,Runnable complete,Runnable cancel){
         super((int)PixelScene.uiCamera.width,(int)PixelScene.uiCamera.height);
@@ -203,11 +205,12 @@ public class WndFurioso extends Window {
         }
     }
     @Override public void update(){
-        if(finished)return;
+        if(finished || closeQueued)return;
         super.update();
         if(!introStarted){
             introStarted=true;
             introSoundId=Sample.INSTANCE.play(Assets.Sounds.FURIOSO_START);
+            audio=new FuriosoAudio();
         }else elapsed+=Game.elapsed;
         if(!soundStarted && elapsed>=ENTER){
             soundStarted=true;
@@ -215,24 +218,50 @@ public class WndFurioso extends Window {
             elapsed=ENTER;
             soundId=Sample.INSTANCE.play(Assets.Sounds.FURIOSO);
         }
+        if(audio!=null)audio.update(elapsed,DURATION);
         pose(elapsed);
         if(!applied && elapsed>=IMPACT){applied=true;impact.run();}
         if(elapsed>=DURATION)hide();
+    }
+    @Override public void hide(){
+        if(closeQueued || finished)return;
+        closeQueued=true;active=false;
+        // Never delete camera/GL buffers while the scene is traversing its children.
+        Game.runOnRenderThread(()->{if(!finished)super.hide();});
     }
     @Override public void onBackPressed(){} // A combat action cannot be skipped by back/tap.
     /** A killed mob may have finished its death animation and cleared sprite before this window closes. */
     public static void restoreVisibility(Char actor,boolean wasVisible){
         if(actor!=null && actor.sprite!=null)actor.sprite.visible=wasVisible && actor.isAlive();
     }
+    private void endStep(String stage,Runnable action){
+        try{
+            com.watabou.utils.FileUtils.getFileHandle("furioso-exit.log").writeString(stage+" begin\n",true,"UTF-8");
+        }catch(RuntimeException ignored){}
+        try{action.run();}
+        catch(RuntimeException error){
+            Game.reportException(error);
+            try{
+                java.io.StringWriter trace=new java.io.StringWriter();
+                error.printStackTrace(new java.io.PrintWriter(trace));
+                com.watabou.utils.FileUtils.getFileHandle("furioso-exit.log").writeString(stage+"\n"+trace,true,"UTF-8");
+            }catch(RuntimeException ignored){}
+        }
+    }
     @Override public void destroy(){
         if(finished)return;
         finished=true;
-        Sample.INSTANCE.stop(Assets.Sounds.FURIOSO,soundId);
-        Sample.INSTANCE.stop(Assets.Sounds.FURIOSO_START,introSoundId);
-        restoreVisibility(hero,playerVisible);
-        restoreVisibility(enemy,targetVisible);
-        // Dispose children/camera/listeners before allowing actor processing to continue.
-        super.destroy();
-        if(applied)complete.run();else cancel.run();
+        endStep("audio",()->{
+            Sample.INSTANCE.stop(Assets.Sounds.FURIOSO,soundId);
+            Sample.INSTANCE.stop(Assets.Sounds.FURIOSO_START,introSoundId);
+            if(audio!=null)audio.close();
+        });
+        endStep("sprites",()->{restoreVisibility(hero,playerVisible);restoreVisibility(enemy,targetVisible);});
+        endStep("window",()->super.destroy());
+        // Resume on a fresh render turn, after removal and resource disposal have completed.
+        Game.runOnRenderThread(()->{
+            if(com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero!=hero || !(Game.scene() instanceof com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene))return;
+            endStep("resume",()->{if(applied)complete.run();else cancel.run();});
+        });
     }
 }
