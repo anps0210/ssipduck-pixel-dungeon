@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FuriosoEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -14,7 +15,8 @@ import com.watabou.utils.PointF;
 
 /** Presentation only: never moves actors, rolls damage, or advances game time. */
 public class WndFurioso extends Window {
-    public static final float ENTER=.45f, STRIKES=10.47f, RETURN=.5f;
+    public static final float INTRO=1.104f, ZOOM=.45f;
+    public static final float ENTER=INTRO+ZOOM, STRIKES=10.47f, RETURN=.5f;
     public static final float SOUND_DURATION=13.696f;
     public static final float HOLD=SOUND_DURATION-STRIKES-RETURN;
     // Original choreography cues mapped to transients in the supplied audio (seconds).
@@ -59,7 +61,7 @@ public class WndFurioso extends Window {
         // 6. Two attacks from the same position.
         {2.25f,.02f,0,.53f,0}, {2.35f,.02f,0,.49f,0},
         {2.43f,.02f,0,.54f,0}, {2.54f,.02f,0,.49f,0},
-        // 7. Lift and drop: body motion only, no weapon/effect.
+        // 7. Lift and drop for the greatsword impact.
         {2.70f,.13f,-.24f,.49f,0}, {2.79f,.13f,.05f,.49f,.04f},
         {2.94f,.13f,0,.49f,0},
         // 8. One horizontal flash-through, then hold on the opposite side.
@@ -103,6 +105,7 @@ public class WndFurioso extends Window {
     private final Hero hero;
     private final Char enemy;
     private final Image player, target;
+    private final FuriosoEffects effects;
     private final ColorBlock dim;
     private final PointF playerStart, targetStart;
     private final float playerScale,targetScale,stageScale,targetStageScale;
@@ -110,7 +113,8 @@ public class WndFurioso extends Window {
     private final Runnable impact,complete,cancel;
     private float elapsed;
     private boolean applied,finished,soundStarted;
-    private long soundId=-1;
+    private long soundId=-1, introSoundId=-1;
+    private boolean introStarted;
 
     public WndFurioso(Hero hero,Char enemy,Runnable impact,Runnable complete,Runnable cancel){
         super((int)PixelScene.uiCamera.width,(int)PixelScene.uiCamera.height);
@@ -127,7 +131,9 @@ public class WndFurioso extends Window {
         playerVisible=hero.sprite.visible;targetVisible=enemy.sprite.visible;
         hero.sprite.visible=false;enemy.sprite.visible=false;
         // Draw Roland last, including when passing through a large enemy.
-        add(target);add(player);
+        add(target);
+        effects=new FuriosoEffects(width,height);add(effects);
+        add(player);
         pose(0);
     }
     private PointF screenPosition(Image image){
@@ -138,7 +144,7 @@ public class WndFurioso extends Window {
         image.scale.set(scale);image.x=x;image.y=y;
     }
     private void pose(float time){
-        float enter=smooth(Math.min(1,time/ENTER));
+        float enter=smooth(Math.max(0,Math.min(1,(time-INTRO)/ZOOM)));
         float back=smooth(Math.max(0,Math.min(1,(time-IMPACT-HOLD)/RETURN)));
         float blend=enter*(1-back);
         dim.alpha(.86f*blend);
@@ -159,10 +165,14 @@ public class WndFurioso extends Window {
         player.flipHorizontal=playerCenter>targetCenter;player.frame(player.frame());
         target.flipHorizontal=targetCenter>playerCenter;target.frame(target.frame());
         if(applied && !enemy.isAlive())target.alpha(1-back);
+        effects.pose(time-ENTER,player,target,blend);
     }
     @Override public void update(){
         super.update();
-        elapsed+=Game.elapsed;
+        if(!introStarted){
+            introStarted=true;
+            introSoundId=Sample.INSTANCE.play(Assets.Sounds.FURIOSO_START);
+        }else elapsed+=Game.elapsed;
         if(!soundStarted && elapsed>=ENTER){
             soundStarted=true;
             // Start animation time zero on the same frame as audio playback.
@@ -178,6 +188,7 @@ public class WndFurioso extends Window {
         if(!finished){
             finished=true;
             Sample.INSTANCE.stop(Assets.Sounds.FURIOSO,soundId);
+            Sample.INSTANCE.stop(Assets.Sounds.FURIOSO_START,introSoundId);
             hero.sprite.visible=playerVisible;enemy.sprite.visible=targetVisible;
             if(applied)complete.run();else cancel.run();
         }

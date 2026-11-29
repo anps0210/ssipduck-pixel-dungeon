@@ -1,0 +1,1329 @@
+{
+  "version": 12,
+  "preview_timing_only": true,
+  "pixel_sizes": [
+    32,
+    64
+  ],
+  "atlas_columns": 12,
+  "effects": [
+    {
+      "id": "01_pistol",
+      "name_ko": "피스톨",
+      "stage": 1,
+      "frames": 3,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "duration_ms": [
+        35,
+        45,
+        70
+      ],
+      "recommended_size": 32,
+      "atlas_row": 0,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          0,
+          64,
+          64
+        ],
+        [
+          64,
+          0,
+          64,
+          64
+        ],
+        [
+          128,
+          0,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "02_lance",
+      "name_ko": "랜스 관통",
+      "stage": 2,
+      "frames": 6,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        35,
+        40,
+        50,
+        60,
+        70,
+        95
+      ],
+      "recommended_size": 64,
+      "atlas_row": 1,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          64,
+          64,
+          64
+        ],
+        [
+          64,
+          64,
+          64,
+          64
+        ],
+        [
+          128,
+          64,
+          64,
+          64
+        ],
+        [
+          192,
+          64,
+          64,
+          64
+        ],
+        [
+          256,
+          64,
+          64,
+          64
+        ],
+        [
+          320,
+          64,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "03_hammer",
+      "name_ko": "망치",
+      "stage": 3,
+      "frames": 3,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "duration_ms": [
+        35,
+        45,
+        70
+      ],
+      "recommended_size": 32,
+      "atlas_row": 2,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          128,
+          64,
+          64
+        ],
+        [
+          64,
+          128,
+          64,
+          64
+        ],
+        [
+          128,
+          128,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "04_katana",
+      "name_ko": "카타나 발도술",
+      "stage": 4,
+      "frames": 8,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_ms": [
+        35,
+        45,
+        50,
+        65,
+        65,
+        75,
+        85,
+        100
+      ],
+      "recommended_size": 64,
+      "atlas_row": 3,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          192,
+          64,
+          64
+        ],
+        [
+          64,
+          192,
+          64,
+          64
+        ],
+        [
+          128,
+          192,
+          64,
+          64
+        ],
+        [
+          192,
+          192,
+          64,
+          64
+        ],
+        [
+          256,
+          192,
+          64,
+          64
+        ],
+        [
+          320,
+          192,
+          64,
+          64
+        ],
+        [
+          384,
+          192,
+          64,
+          64
+        ],
+        [
+          448,
+          192,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "05_dagger",
+      "name_ko": "단검 점멸 참격",
+      "stage": 5,
+      "frames": 6,
+      "role": "swing",
+      "paired_hit": "05_dagger_hit",
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        20,
+        30,
+        25,
+        25,
+        35,
+        45
+      ],
+      "recommended_size": 64,
+      "atlas_row": 4,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          256,
+          64,
+          64
+        ],
+        [
+          64,
+          256,
+          64,
+          64
+        ],
+        [
+          128,
+          256,
+          64,
+          64
+        ],
+        [
+          192,
+          256,
+          64,
+          64
+        ],
+        [
+          256,
+          256,
+          64,
+          64
+        ],
+        [
+          320,
+          256,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "06a_mace",
+      "name_ko": "메이스",
+      "stage": 6,
+      "frames": 3,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "duration_ms": [
+        35,
+        45,
+        70
+      ],
+      "recommended_size": 32,
+      "atlas_row": 5,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          320,
+          64,
+          64
+        ],
+        [
+          64,
+          320,
+          64,
+          64
+        ],
+        [
+          128,
+          320,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "06b_hatchet",
+      "name_ko": "손도끼",
+      "stage": 6,
+      "frames": 3,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "duration_ms": [
+        35,
+        45,
+        70
+      ],
+      "recommended_size": 32,
+      "atlas_row": 6,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          384,
+          64,
+          64
+        ],
+        [
+          64,
+          384,
+          64,
+          64
+        ],
+        [
+          128,
+          384,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "07_greatsword",
+      "name_ko": "대검 내려찍기",
+      "stage": 7,
+      "frames": 12,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "duration_ms": [
+        30,
+        30,
+        30,
+        40,
+        40,
+        50,
+        50,
+        40,
+        40,
+        40,
+        40,
+        50
+      ],
+      "recommended_size": 64,
+      "atlas_row": 7,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          448,
+          64,
+          64
+        ],
+        [
+          64,
+          448,
+          64,
+          64
+        ],
+        [
+          128,
+          448,
+          64,
+          64
+        ],
+        [
+          192,
+          448,
+          64,
+          64
+        ],
+        [
+          256,
+          448,
+          64,
+          64
+        ],
+        [
+          320,
+          448,
+          64,
+          64
+        ],
+        [
+          384,
+          448,
+          64,
+          64
+        ],
+        [
+          448,
+          448,
+          64,
+          64
+        ],
+        [
+          512,
+          448,
+          64,
+          64
+        ],
+        [
+          576,
+          448,
+          64,
+          64
+        ],
+        [
+          640,
+          448,
+          64,
+          64
+        ],
+        [
+          704,
+          448,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "08_dual_hit",
+      "name_ko": "쌍검 X자 피격",
+      "stage": 8,
+      "frames": 6,
+      "role": "hit",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        35,
+        40,
+        50,
+        60,
+        70,
+        95
+      ],
+      "recommended_size": 64,
+      "atlas_row": 8,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          512,
+          64,
+          64
+        ],
+        [
+          64,
+          512,
+          64,
+          64
+        ],
+        [
+          128,
+          512,
+          64,
+          64
+        ],
+        [
+          192,
+          512,
+          64,
+          64
+        ],
+        [
+          256,
+          512,
+          64,
+          64
+        ],
+        [
+          320,
+          512,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "09_shotgun",
+      "name_ko": "샷건",
+      "stage": 9,
+      "frames": 3,
+      "role": "combined",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "duration_ms": [
+        35,
+        45,
+        70
+      ],
+      "recommended_size": 32,
+      "atlas_row": 9,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          576,
+          64,
+          64
+        ],
+        [
+          64,
+          576,
+          64,
+          64
+        ],
+        [
+          128,
+          576,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "10_down_cut",
+      "name_ko": "검 내려베기",
+      "stage": 10,
+      "frames": 6,
+      "role": "swing",
+      "paired_hit": "10_down_cut_hit",
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        35,
+        40,
+        50,
+        60,
+        70,
+        95
+      ],
+      "recommended_size": 64,
+      "atlas_row": 10,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          640,
+          64,
+          64
+        ],
+        [
+          64,
+          640,
+          64,
+          64
+        ],
+        [
+          128,
+          640,
+          64,
+          64
+        ],
+        [
+          192,
+          640,
+          64,
+          64
+        ],
+        [
+          256,
+          640,
+          64,
+          64
+        ],
+        [
+          320,
+          640,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "11_up_cut",
+      "name_ko": "올려베며 점멸",
+      "stage": 11,
+      "frames": 6,
+      "role": "swing",
+      "paired_hit": "11_up_cut_hit",
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        35,
+        40,
+        50,
+        60,
+        70,
+        95
+      ],
+      "recommended_size": 64,
+      "atlas_row": 11,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          704,
+          64,
+          64
+        ],
+        [
+          64,
+          704,
+          64,
+          64
+        ],
+        [
+          128,
+          704,
+          64,
+          64
+        ],
+        [
+          192,
+          704,
+          64,
+          64
+        ],
+        [
+          256,
+          704,
+          64,
+          64
+        ],
+        [
+          320,
+          704,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "12_final_cut",
+      "name_ko": "뒤돌아 크게 베기",
+      "stage": 12,
+      "frames": 12,
+      "role": "swing",
+      "paired_hit": "12_final_cut_hit",
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "duration_ms": [
+        30,
+        30,
+        30,
+        40,
+        40,
+        50,
+        50,
+        40,
+        40,
+        40,
+        40,
+        50
+      ],
+      "recommended_size": 64,
+      "atlas_row": 12,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          768,
+          64,
+          64
+        ],
+        [
+          64,
+          768,
+          64,
+          64
+        ],
+        [
+          128,
+          768,
+          64,
+          64
+        ],
+        [
+          192,
+          768,
+          64,
+          64
+        ],
+        [
+          256,
+          768,
+          64,
+          64
+        ],
+        [
+          320,
+          768,
+          64,
+          64
+        ],
+        [
+          384,
+          768,
+          64,
+          64
+        ],
+        [
+          448,
+          768,
+          64,
+          64
+        ],
+        [
+          512,
+          768,
+          64,
+          64
+        ],
+        [
+          576,
+          768,
+          64,
+          64
+        ],
+        [
+          640,
+          768,
+          64,
+          64
+        ],
+        [
+          704,
+          768,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "05_dagger_hit",
+      "name_ko": "05_dagger 피격",
+      "stage": 5,
+      "frames": 6,
+      "role": "hit",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        20,
+        30,
+        25,
+        25,
+        35,
+        45
+      ],
+      "recommended_size": 64,
+      "atlas_row": 13,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          832,
+          64,
+          64
+        ],
+        [
+          64,
+          832,
+          64,
+          64
+        ],
+        [
+          128,
+          832,
+          64,
+          64
+        ],
+        [
+          192,
+          832,
+          64,
+          64
+        ],
+        [
+          256,
+          832,
+          64,
+          64
+        ],
+        [
+          320,
+          832,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "10_down_cut_hit",
+      "name_ko": "10_down_cut 피격",
+      "stage": 10,
+      "frames": 6,
+      "role": "hit",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        40,
+        40,
+        40,
+        40,
+        50,
+        50
+      ],
+      "recommended_size": 64,
+      "atlas_row": 14,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          896,
+          64,
+          64
+        ],
+        [
+          64,
+          896,
+          64,
+          64
+        ],
+        [
+          128,
+          896,
+          64,
+          64
+        ],
+        [
+          192,
+          896,
+          64,
+          64
+        ],
+        [
+          256,
+          896,
+          64,
+          64
+        ],
+        [
+          320,
+          896,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "11_up_cut_hit",
+      "name_ko": "11_up_cut 피격",
+      "stage": 11,
+      "frames": 6,
+      "role": "hit",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        40,
+        40,
+        40,
+        40,
+        50,
+        50
+      ],
+      "recommended_size": 64,
+      "atlas_row": 15,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          960,
+          64,
+          64
+        ],
+        [
+          64,
+          960,
+          64,
+          64
+        ],
+        [
+          128,
+          960,
+          64,
+          64
+        ],
+        [
+          192,
+          960,
+          64,
+          64
+        ],
+        [
+          256,
+          960,
+          64,
+          64
+        ],
+        [
+          320,
+          960,
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "12_final_cut_hit",
+      "name_ko": "12_final_cut 피격",
+      "stage": 12,
+      "frames": 6,
+      "role": "hit",
+      "paired_hit": null,
+      "preview_frame_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "duration_ms": [
+        40,
+        50,
+        50,
+        60,
+        60,
+        70
+      ],
+      "recommended_size": 64,
+      "atlas_row": 16,
+      "anchor_normalized": [
+        0.5,
+        0.5
+      ],
+      "frame_rects_64": [
+        [
+          0,
+          1024,
+          64,
+          64
+        ],
+        [
+          64,
+          1024,
+          64,
+          64
+        ],
+        [
+          128,
+          1024,
+          64,
+          64
+        ],
+        [
+          192,
+          1024,
+          64,
+          64
+        ],
+        [
+          256,
+          1024,
+          64,
+          64
+        ],
+        [
+          320,
+          1024,
+          64,
+          64
+        ]
+      ]
+    }
+  ],
+  "sequence": [
+    {
+      "event": 1,
+      "stage": 1,
+      "effect": "01_pistol",
+      "flip_x": false,
+      "pause_after_ms": 180
+    },
+    {
+      "event": 2,
+      "stage": 1,
+      "effect": "01_pistol",
+      "flip_x": false,
+      "pause_after_ms": 170
+    },
+    {
+      "event": 3,
+      "stage": 2,
+      "effect": "02_lance",
+      "flip_x": false,
+      "pause_after_ms": 120
+    },
+    {
+      "event": 4,
+      "stage": 3,
+      "effect": "03_hammer",
+      "flip_x": false,
+      "pause_after_ms": 140
+    },
+    {
+      "event": 5,
+      "stage": 4,
+      "effect": "04_katana",
+      "flip_x": false,
+      "pause_after_ms": 170
+    },
+    {
+      "event": 6,
+      "stage": 5,
+      "effect": "05_dagger",
+      "flip_x": false,
+      "pause_after_ms": 35
+    },
+    {
+      "event": 7,
+      "stage": 5,
+      "effect": "05_dagger",
+      "flip_x": true,
+      "pause_after_ms": 35
+    },
+    {
+      "event": 8,
+      "stage": 5,
+      "effect": "05_dagger",
+      "flip_x": false,
+      "pause_after_ms": 110
+    },
+    {
+      "event": 9,
+      "stage": 6,
+      "effect": "06a_mace",
+      "flip_x": false,
+      "pause_after_ms": 70
+    },
+    {
+      "event": 10,
+      "stage": 6,
+      "effect": "06b_hatchet",
+      "flip_x": false,
+      "pause_after_ms": 120
+    },
+    {
+      "event": 11,
+      "stage": 7,
+      "effect": "07_greatsword",
+      "flip_x": false,
+      "pause_after_ms": 170
+    },
+    {
+      "event": 12,
+      "stage": 8,
+      "effect": "08_dual_hit",
+      "flip_x": false,
+      "pause_after_ms": 120
+    },
+    {
+      "event": 13,
+      "stage": 9,
+      "effect": "09_shotgun",
+      "flip_x": false,
+      "pause_after_ms": 170
+    },
+    {
+      "event": 14,
+      "stage": 10,
+      "effect": "10_down_cut",
+      "flip_x": false,
+      "pause_after_ms": 80
+    },
+    {
+      "event": 15,
+      "stage": 11,
+      "effect": "11_up_cut",
+      "flip_x": false,
+      "pause_after_ms": 220
+    },
+    {
+      "event": 16,
+      "stage": 12,
+      "effect": "12_final_cut",
+      "flip_x": false,
+      "pause_after_ms": 500
+    }
+  ],
+  "layer_pairs": [
+    {
+      "swing": "05_dagger",
+      "hit": "05_dagger_hit",
+      "preview_start_tick": 1,
+      "alignment": "swing_bright_center",
+      "hit_length_ratio_to_swing_height": null,
+      "preview_canvas": [
+        192,
+        192
+      ]
+    },
+    {
+      "swing": "10_down_cut",
+      "hit": "10_down_cut_hit",
+      "preview_start_tick": 2,
+      "alignment": "outer_bright_rim_x",
+      "hit_length_ratio_to_swing_height": 1.6,
+      "preview_canvas": [
+        192,
+        192
+      ]
+    },
+    {
+      "swing": "11_up_cut",
+      "hit": "11_up_cut_hit",
+      "preview_start_tick": 1,
+      "alignment": "outer_bright_rim_x",
+      "hit_length_ratio_to_swing_height": 1.6,
+      "preview_canvas": [
+        192,
+        192
+      ]
+    },
+    {
+      "swing": "12_final_cut",
+      "hit": "12_final_cut_hit",
+      "preview_start_tick": 2,
+      "alignment": "arc_middle_y",
+      "hit_length_ratio_to_swing_height": 2.2,
+      "preview_canvas": [
+        192,
+        192
+      ]
+    }
+  ]
+}
