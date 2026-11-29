@@ -105,8 +105,8 @@ public class DeveloperModeTest {
         assertEquals(.71f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(.45f),.0001f);
         assertEquals(7.405f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(3.53f),.0001f);
         assertEquals(10.146f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.STRIKES,.0001f);
-        assertEquals(com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.SOUND_DURATION,
-            com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.DURATION-com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.ENTER,.0001f);
+        assertEquals(1.5f,com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.DURATION
+            -com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.IMPACT,.0001f);
         float previous=-1;
         for(float t=0;t<5.6f;t+=.01f){
             float mapped=com.shatteredpixel.shatteredpixeldungeon.windows.WndFurioso.audioTime(t);

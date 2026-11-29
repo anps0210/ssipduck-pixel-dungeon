@@ -19,7 +19,8 @@ public class WndFurioso extends Window {
     public static final float ZOOM=.45f;
     public static final float ENTER=ZOOM, STRIKES=FuriosoTiming.clock(10.47f), RETURN=.5f;
     public static final float SOUND_DURATION=FuriosoTiming.clock(13.696f);
-    public static final float HOLD=SOUND_DURATION-STRIKES-RETURN;
+    // Begin returning on the exact frame the one-second inversion ends.
+    public static final float HOLD=1f;
     // Original choreography cues mapped to transients in the supplied audio (seconds).
     private static final float[][] AUDIO_CUES={
         {0,0},{.15f,.14f},{.21f,.20f},{.39f,.65f},{.45f,.71f},{.62f,1.23f},
@@ -202,6 +203,7 @@ public class WndFurioso extends Window {
         }
     }
     @Override public void update(){
+        if(finished)return;
         super.update();
         if(!introStarted){
             introStarted=true;
@@ -218,14 +220,19 @@ public class WndFurioso extends Window {
         if(elapsed>=DURATION)hide();
     }
     @Override public void onBackPressed(){} // A combat action cannot be skipped by back/tap.
+    /** A killed mob may have finished its death animation and cleared sprite before this window closes. */
+    public static void restoreVisibility(Char actor,boolean wasVisible){
+        if(actor!=null && actor.sprite!=null)actor.sprite.visible=wasVisible && actor.isAlive();
+    }
     @Override public void destroy(){
-        if(!finished){
-            finished=true;
-            Sample.INSTANCE.stop(Assets.Sounds.FURIOSO,soundId);
-            Sample.INSTANCE.stop(Assets.Sounds.FURIOSO_START,introSoundId);
-            hero.sprite.visible=playerVisible;enemy.sprite.visible=targetVisible;
-            if(applied)complete.run();else cancel.run();
-        }
+        if(finished)return;
+        finished=true;
+        Sample.INSTANCE.stop(Assets.Sounds.FURIOSO,soundId);
+        Sample.INSTANCE.stop(Assets.Sounds.FURIOSO_START,introSoundId);
+        restoreVisibility(hero,playerVisible);
+        restoreVisibility(enemy,targetVisible);
+        // Dispose children/camera/listeners before allowing actor processing to continue.
         super.destroy();
+        if(applied)complete.run();else cancel.run();
     }
 }

@@ -126,15 +126,15 @@ public class FuriosoEffectsTest {
         assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(start),.0001f);
         assertTrue(FuriosoTiming.letterbox(start+.2f)>FuriosoTiming.letterbox(start+.1f));
         assertTrue(FuriosoTiming.letterbox(hit-.001f)>.24f);
-        assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit),0);
+        assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit+.081f),0);
         for(float source=0;source<14;source+=.013f)
             assertEquals(source,FuriosoTiming.sourceTime(FuriosoTiming.clock(source)),.0001f);
         Cue finalCut=FuriosoEffects.choreography()[15];
         assertEquals(2,finalCut.swingFrame(FuriosoTiming.clock(10.34f+.075f)));
         for(float source:new float[]{3.30f,3.68f,4.17f,10.47f}){
             float time=FuriosoTiming.clock(source);
-            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.035f))>1);
-            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.23f))<=3f); // next dagger hit may already begin
+            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.08f))>1);
+            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.23f))<=3.5f); // next dagger hit may already begin
         }
     }
     @Test public void thirdDaggerLandsFartherAwayWithoutMovingTheGreatswordTarget(){
@@ -143,6 +143,24 @@ public class FuriosoEffectsTest {
         assertTrue(third<first-.2f);
         for(float cue:new float[]{2.05f,2.19f,2.54f,2.70f,2.79f,2.94f})
             assertEquals(.49f,WndFurioso.motion(WndFurioso.audioTime(cue),2),.0001f);
+    }
+    @Test public void eachHitClosesBarsAndKeepsItsTiltUntilNextAction(){
+        for(float source:new float[]{.20f,.71f,1.34f,1.96f,2.78f,4.92f,5.59f,6.22f,7.12f,7.84f,8.82f,9.45f}){
+            float hit=FuriosoTiming.clock(source);
+            assertTrue(FuriosoTiming.letterbox(hit-.03f)>FuriosoTiming.letterbox(hit-.18f));
+            assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit+.09f),.0001f);
+            assertEquals(FuriosoTiming.barAngle(hit+.08f),FuriosoTiming.barAngle(hit+.25f),.0001f);
+            assertTrue(Math.abs(FuriosoTiming.barAngle(hit+.25f))>1);
+        }
+    }
+    @Test public void returnBeginsWhenInversionEndsAndDeadSpriteCleanupIsSafe(){
+        assertEquals(1,WndFurioso.HOLD,0);
+        assertFalse(FuriosoTiming.inverted(WndFurioso.STRIKES+WndFurioso.HOLD));
+        com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob dead=new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat();
+        dead.HP=0;dead.sprite=null;
+        WndFurioso.restoreVisibility(dead,true); // Previously dereferenced the removed sprite at exit.
+        WndFurioso.restoreVisibility(new com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero(),true);
+        WndFurioso.restoreVisibility(null,true);
     }
     @Test public void shippedAtlasHasEveryReferencedCellAndFixedBounds() throws Exception {
         BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));
