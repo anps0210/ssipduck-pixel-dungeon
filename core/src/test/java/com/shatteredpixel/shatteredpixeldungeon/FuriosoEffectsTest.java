@@ -93,6 +93,36 @@ public class FuriosoEffectsTest {
             assertEquals(0,FuriosoTiming.flash(time+.13f),0);
         }
     }
+    @Test public void finishingInvertLastsOneSecondAndImpactMotionSettles(){
+        float end=WndFurioso.STRIKES;
+        assertFalse(FuriosoTiming.inverted(end-.001f));
+        assertTrue(FuriosoTiming.inverted(end));
+        assertTrue(FuriosoTiming.inverted(end+.999f));
+        assertFalse(FuriosoTiming.inverted(end+1f));
+        assertTrue(FuriosoTiming.impactPulse(end)>0);
+        assertEquals(0,FuriosoTiming.impactPulse(end+.19f),0);
+        assertEquals(0,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6f)),0);
+        assertEquals(1,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6.22f)),.0001f);
+        assertEquals(0,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6.66f)),0);
+        assertTrue(FuriosoEffects.greatswordOffset(30,180,320)>0);
+        assertFalse(FuriosoEffects.swingFlipped(Clip.HAMMER,-1));
+        assertTrue(FuriosoEffects.swingFlipped(Clip.MACE,1));
+    }
+    @Test public void fadingFramesStayRegisteredWithoutEditingTheAtlas() throws Exception {
+        BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));
+        for(Clip clip:new Clip[]{Clip.DUAL_HIT,Clip.FINAL}){
+            float previous=-1;
+            for(int f=clip==Clip.DUAL_HIT?2:7;f<clip.count();f++){
+                int top=64,bottom=0;
+                for(int y=0;y<64;y++)for(int x=0;x<64;x++)if((atlas.getRGB(f*64+x,clip.row*64+y)>>>24)!=0){
+                    top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+                }
+                float anchor=(clip==Clip.FINAL?bottom:(top+bottom)/2f)+FuriosoEffects.registrationY(clip,f);
+                if(previous>=0)assertEquals(previous,anchor,1.01f);
+                previous=anchor;
+            }
+        }
+    }
     @Test public void shippedAtlasHasEveryReferencedCellAndFixedBounds() throws Exception {
         BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));
         assertEquals(768,atlas.getWidth());assertEquals(1088,atlas.getHeight());

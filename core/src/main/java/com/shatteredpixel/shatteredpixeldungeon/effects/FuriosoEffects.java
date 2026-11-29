@@ -5,7 +5,7 @@ import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 
 /** Presentation-only v12 layers, sampled on the same absolute clock as Furioso audio.
- * Never advances actors, applies damage, or tints the approved sprite palette. */
+ * Never advances actors or applies damage. Inversion is a temporary render transform. */
 public class FuriosoEffects extends Group {
     public enum Clip {
         PISTOL(0,17,25,54,52,70,90,70),
@@ -120,7 +120,10 @@ public class FuriosoEffects extends Group {
             if(clip.arc())sx=swingCenterX(clip,cue.direction,px,tx,clip.width()*layer.scale,player.width*player.scale.x);
             if(clip==Clip.UP)sy=player.y+body*.55f;
             if(clip==Clip.LANCE || clip==Clip.DAGGER)sx=tx-cue.direction*clip.width()*layer.scale*.25f;
-            if(clip==Clip.GREATSWORD)sy=target.y+target.height*target.scale.y-clip.height()*layer.scale*.5f;
+            if(clip==Clip.GREATSWORD){
+                sy=target.y+target.height*target.scale.y-clip.height()*layer.scale*.5f;
+                sx-=greatswordOffset(body,stageWidth,stageHeight)*FuriosoTiming.greatswordContact(clock);
+            }
             if(frame>=0)place(layer.swing,clip,frame,sx,sy,layer.scale,layer.scale,
                     swingFlipped(clip,cue.direction),opacity);
             if(hitFrame>=0){
@@ -136,23 +139,50 @@ public class FuriosoEffects extends Group {
         return clip==Clip.GREATSWORD || clip==Clip.FINAL || clip==Clip.DUAL_HIT ? 1f : 1.3f;
     }
     public static boolean swingFlipped(Clip clip,int direction){
-        return clip.nativeLeft() ? direction>0 : direction<0;
+        boolean flipped=clip.nativeLeft() ? direction>0 : direction<0;
+        return clip==Clip.HAMMER || clip==Clip.MACE ? !flipped : flipped;
     }
     public static float swingCenterX(Clip clip,int direction,float playerX,float targetX,float effectWidth,float playerWidth){
         // Rising cut follows through in front of Roland, while its hit stays on the enemy.
         if(clip==Clip.UP)return playerX+direction*(playerWidth*.5f+effectWidth*.5f);
         return targetX-direction*effectWidth*.5f;
     }
+    public static float registrationY(Clip clip,int frame){
+        if(clip==Clip.DUAL_HIT && frame>=3)return 4f;
+        if(clip==Clip.FINAL && frame>=8)return new float[]{6,7,7,8}[frame-8];
+        return 0;
+    }
+    public static float greatswordOffset(float body,float width,float height){
+        float scale=Math.min(body*3.2f/Clip.GREATSWORD.width(),Math.min(width*.85f/Clip.GREATSWORD.width(),height*.70f/Clip.GREATSWORD.height()));
+        // Mirrored ground-contact spike is x=45; the fixed union center is x=31.5.
+        return 13.5f*scale;
+    }
+    public static void screenTransform(Image image,float centerX,float centerY,float zoom,float shakeX,float shakeY,boolean invert){
+        image.x=centerX+(image.x-centerX)*zoom+shakeX;
+        image.y=centerY+(image.y-centerY)*zoom+shakeY;
+        image.scale.x*=zoom;image.scale.y*=zoom;
+        image.rm=image.gm=image.bm=invert?-1:1;
+        image.ra=image.ga=image.ba=invert?1:0;
+    }
+    public void screenTransform(float centerX,float centerY,float zoom,float shakeX,float shakeY,boolean invert){
+        for(Layer layer:layers){
+            if(layer.swing.visible)screenTransform(layer.swing,centerX,centerY,zoom,shakeX,shakeY,invert);
+            if(layer.hit!=null && layer.hit.visible)screenTransform(layer.hit,centerX,centerY,zoom,shakeX,shakeY,invert);
+        }
+    }
     private void place(Image image,Clip clip,int frame,float cx,float cy,float sx,float sy,boolean flip,float opacity){
         image.flipHorizontal=flip;
+        image.flipVertical=clip==Clip.HATCHET;
         image.frame(frame*64,clip.row*64,64,64);
         image.scale.set(sx,sy);image.alpha(opacity);
         // Fixed union bounds, not per-frame cropping: directional erasure must not slide/shrink.
         float left=flip?64-clip.right:clip.left;
         float right=flip?64-clip.left:clip.right;
         cx=Math.max(clip.width()*sx/2+2,Math.min(stageWidth-clip.width()*sx/2-2,cx));
-        cy=Math.max(stageHeight*.12f+clip.height()*sy/2+2,Math.min(stageHeight*.88f-clip.height()*sy/2-2,cy));
+        // Allow the cinematic bars to mask overflow instead of moving a fading effect.
+        float top=image.flipVertical?64-clip.bottom:clip.top;
+        float bottom=image.flipVertical?64-clip.top:clip.bottom;
         image.x=cx-(left+right)*sx/2;
-        image.y=cy-(clip.top+clip.bottom)*sy/2;
+        image.y=cy-(top+bottom)*sy/2+registrationY(clip,frame)*sy;
     }
 }

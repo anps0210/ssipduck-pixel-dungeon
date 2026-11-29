@@ -121,7 +121,7 @@ public class WndFurioso extends Window {
         super((int)PixelScene.uiCamera.width,(int)PixelScene.uiCamera.height);
         this.hero=hero;this.enemy=enemy;this.impact=impact;this.complete=complete;this.cancel=cancel;
         chrome.visible=false;shadow.visible=false;
-        dim=new ColorBlock(width,height,0xFF000000);dim.alpha(0);add(dim);
+        dim=new ColorBlock(width,height,0xFFFFFFFF);dim.alpha(0);add(dim);
         player=new Image();player.copy(hero.sprite);player.scale=new PointF(1,1);
         target=new Image();target.copy(enemy.sprite);target.scale=new PointF(1,1);
         playerStart=screenPosition(hero.sprite);targetStart=screenPosition(enemy.sprite);
@@ -151,8 +151,8 @@ public class WndFurioso extends Window {
         float enter=smooth(Math.max(0,Math.min(1,time/ZOOM)));
         float back=smooth(Math.max(0,Math.min(1,(time-IMPACT-HOLD)/RETURN)));
         float blend=enter*(1-back);
-        dim.alpha(.86f*blend);
-        float barHeight=height*.12f*blend;
+        dim.alpha(blend);
+        float barHeight=height*FuriosoTiming.LETTERBOX*blend;
         topBar.size(width,barHeight);
         bottomBar.size(width,barHeight);bottomBar.y=height-barHeight;
         flash.alpha(FuriosoTiming.flash(time-ENTER)*blend);
@@ -164,6 +164,7 @@ public class WndFurioso extends Window {
         float minimumGap=Math.max(.55f,(player.width*stageScale/2+target.width*targetStageScale/2+6f)/span);
         float playerCenter=width*.5f+motion(phase,0,minimumGap)*span;
         float targetCenter=width*.5f+motion(phase,2)*span;
+        targetCenter+=FuriosoEffects.greatswordOffset(player.height*stageScale,width,height)*FuriosoTiming.greatswordContact(phase);
         float tx=targetCenter-target.width*targetStageScale/2;
         float ty=floor-target.height*targetStageScale+motion(phase,3)*span;
         float px=playerCenter-player.width*stageScale/2;
@@ -174,6 +175,19 @@ public class WndFurioso extends Window {
         target.flipHorizontal=targetCenter>playerCenter;target.frame(target.frame());
         if(applied && !enemy.isAlive())target.alpha(1-back);
         effects.pose(time-ENTER,player,target,blend);
+        float clock=time-ENTER;
+        float pulse=FuriosoTiming.impactPulse(clock)*blend;
+        float zoom=1+.055f*pulse;
+        float shakeX=(float)Math.sin(clock*105)*2.2f*pulse;
+        float shakeY=(float)Math.cos(clock*91)*1.2f*pulse;
+        boolean inverted=FuriosoTiming.inverted(clock);
+        FuriosoEffects.screenTransform(player,width*.5f,height*.5f,zoom,shakeX,shakeY,inverted);
+        FuriosoEffects.screenTransform(target,width*.5f,height*.5f,zoom,shakeX,shakeY,inverted);
+        effects.screenTransform(width*.5f,height*.5f,zoom,shakeX,shakeY,inverted);
+        for(ColorBlock block:new ColorBlock[]{dim,flash,topBar,bottomBar}){
+            block.rm=block.gm=block.bm=inverted?-1:1;
+            block.ra=block.ga=block.ba=inverted?1:0;
+        }
     }
     @Override public void update(){
         super.update();
