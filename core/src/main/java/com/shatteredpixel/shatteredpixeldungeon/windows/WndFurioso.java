@@ -99,6 +99,7 @@ public class WndFurioso extends Window {
         float anchor=frame[0]<=FuriosoTiming.clock(8.05f)?.49f:-.18f;
         float delta=frame[1]-anchor;
         float distance=minimumGap+Math.max(0,Math.abs(delta)-.20f)*.4f;
+        if(frame[0]>=FuriosoTiming.clock(4.17f) && frame[0]<=FuriosoTiming.clock(7.04f))distance+=.22f;
         return anchor+Math.copySign(distance,delta);
     }
     public static float attackOffset(float time){return motion(time,0);}
@@ -147,14 +148,26 @@ public class WndFurioso extends Window {
     private void place(Image image,float x,float y,float scale){
         image.scale.set(scale);image.x=x;image.y=y;
     }
+    private void poseBars(float thickness,float angle,boolean visible){
+        // Oversized quads rotate around their inner edges; no uncovered screen corners.
+        float radians=angle*(float)Math.PI/180f;
+        float cos=(float)Math.cos(radians),sin=(float)Math.sin(radians);
+        float wide=width+height*.3f+16,depth=height;
+        topBar.size(wide,depth);bottomBar.size(wide,depth);
+        topBar.angle=bottomBar.angle=angle;
+        topBar.x=width*.5f-cos*wide*.5f+sin*depth;
+        topBar.y=thickness-sin*wide*.5f-cos*depth;
+        bottomBar.x=width*.5f-cos*wide*.5f;
+        bottomBar.y=height-thickness-sin*wide*.5f;
+        topBar.visible=bottomBar.visible=visible;
+    }
     private void pose(float time){
         float enter=smooth(Math.max(0,Math.min(1,time/ZOOM)));
         float back=smooth(Math.max(0,Math.min(1,(time-IMPACT-HOLD)/RETURN)));
         float blend=enter*(1-back);
         dim.alpha(blend);
-        float barHeight=height*FuriosoTiming.LETTERBOX*blend;
-        topBar.size(width,barHeight);
-        bottomBar.size(width,barHeight);bottomBar.y=height-barHeight;
+        float barHeight=height*FuriosoTiming.letterbox(time-ENTER)*blend;
+        poseBars(barHeight,FuriosoTiming.barAngle(time-ENTER)*blend,blend>0);
         flash.alpha(FuriosoTiming.flash(time-ENTER)*blend);
         float floor=height*.57f;
         float phase=Math.max(0,Math.min(STRIKES,time-ENTER));
@@ -164,7 +177,6 @@ public class WndFurioso extends Window {
         float minimumGap=Math.max(.55f,(player.width*stageScale/2+target.width*targetStageScale/2+6f)/span);
         float playerCenter=width*.5f+motion(phase,0,minimumGap)*span;
         float targetCenter=width*.5f+motion(phase,2)*span;
-        targetCenter+=FuriosoEffects.greatswordOffset(player.height*stageScale,width,height)*FuriosoTiming.greatswordContact(phase);
         float tx=targetCenter-target.width*targetStageScale/2;
         float ty=floor-target.height*targetStageScale+motion(phase,3)*span;
         float px=playerCenter-player.width*stageScale/2;

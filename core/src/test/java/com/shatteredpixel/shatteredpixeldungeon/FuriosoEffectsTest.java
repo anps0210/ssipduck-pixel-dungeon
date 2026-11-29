@@ -101,9 +101,6 @@ public class FuriosoEffectsTest {
         assertFalse(FuriosoTiming.inverted(end+1f));
         assertTrue(FuriosoTiming.impactPulse(end)>0);
         assertEquals(0,FuriosoTiming.impactPulse(end+.19f),0);
-        assertEquals(0,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6f)),0);
-        assertEquals(1,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6.22f)),.0001f);
-        assertEquals(0,FuriosoTiming.greatswordContact(FuriosoTiming.clock(6.66f)),0);
         assertTrue(FuriosoEffects.greatswordOffset(30,180,320)>0);
         assertFalse(FuriosoEffects.swingFlipped(Clip.HAMMER,-1));
         assertTrue(FuriosoEffects.swingFlipped(Clip.MACE,1));
@@ -122,6 +119,30 @@ public class FuriosoEffectsTest {
                 previous=anchor;
             }
         }
+    }
+    @Test public void finalTempoAndLetterboxShareTheActualImpactClock(){
+        float start=FuriosoTiming.clock(10.10f),hit=FuriosoTiming.clock(10.47f);
+        assertEquals(.37f*1.3f,hit-start,.0001f);
+        assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(start),.0001f);
+        assertTrue(FuriosoTiming.letterbox(start+.2f)>FuriosoTiming.letterbox(start+.1f));
+        assertTrue(FuriosoTiming.letterbox(hit-.001f)>.24f);
+        assertEquals(FuriosoTiming.LETTERBOX,FuriosoTiming.letterbox(hit),0);
+        for(float source=0;source<14;source+=.013f)
+            assertEquals(source,FuriosoTiming.sourceTime(FuriosoTiming.clock(source)),.0001f);
+        Cue finalCut=FuriosoEffects.choreography()[15];
+        assertEquals(2,finalCut.swingFrame(FuriosoTiming.clock(10.34f+.075f)));
+        for(float source:new float[]{3.30f,3.68f,4.17f,10.47f}){
+            float time=FuriosoTiming.clock(source);
+            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.035f))>1);
+            assertTrue(Math.abs(FuriosoTiming.barAngle(time+.23f))<=3f); // next dagger hit may already begin
+        }
+    }
+    @Test public void thirdDaggerLandsFartherAwayWithoutMovingTheGreatswordTarget(){
+        float first=WndFurioso.motion(WndFurioso.audioTime(1.59f),0);
+        float third=WndFurioso.motion(WndFurioso.audioTime(2.05f),0);
+        assertTrue(third<first-.2f);
+        for(float cue:new float[]{2.05f,2.19f,2.54f,2.70f,2.79f,2.94f})
+            assertEquals(.49f,WndFurioso.motion(WndFurioso.audioTime(cue),2),.0001f);
     }
     @Test public void shippedAtlasHasEveryReferencedCellAndFixedBounds() throws Exception {
         BufferedImage atlas=ImageIO.read(new File("src/main/assets/"+Assets.Effects.FURIOSO));

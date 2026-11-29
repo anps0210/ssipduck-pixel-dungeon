@@ -50,13 +50,14 @@ public class FuriosoEffects extends Group {
     public static class Cue {
         public final Clip swing,hit;
         public final float start,hitDelay;
+        private final float sourceStart,sourceHit;
         public final int direction;
         Cue(Clip swing,Clip hit,float start,float hitDelay,int direction){
-            this.swing=swing;this.hit=hit;this.start=FuriosoTiming.clock(start);
+            this.swing=swing;this.hit=hit;this.sourceStart=start;this.sourceHit=start+hitDelay;this.start=FuriosoTiming.clock(start);
             this.hitDelay=FuriosoTiming.clock(start+hitDelay)-this.start;this.direction=direction;
         }
-        public int swingFrame(float clock){return swing.frameAt(clock-start);}
-        public int hitFrame(float clock){return hit==null?-1:hit.frameAt(clock-start-hitDelay);}
+        public int swingFrame(float clock){return swing.frameAt(swing==Clip.FINAL?FuriosoTiming.sourceTime(clock)-sourceStart:clock-start);}
+        public int hitFrame(float clock){return hit==null?-1:hit.frameAt(swing==Clip.FINAL?FuriosoTiming.sourceTime(clock)-sourceHit:clock-start-hitDelay);}
     }
     // Audio seconds after ENTER. Fixed directions do not flip when Roland passes the target.
     // Strong frame / separate hit lands on the existing audio transient.
@@ -122,7 +123,8 @@ public class FuriosoEffects extends Group {
             if(clip==Clip.LANCE || clip==Clip.DAGGER)sx=tx-cue.direction*clip.width()*layer.scale*.25f;
             if(clip==Clip.GREATSWORD){
                 sy=target.y+target.height*target.scale.y-clip.height()*layer.scale*.5f;
-                sx-=greatswordOffset(body,stageWidth,stageHeight)*FuriosoTiming.greatswordContact(clock);
+                // Keep the enemy stationary: align the same ground-contact spike to its feet.
+                sx-=greatswordOffset(body,stageWidth,stageHeight);
             }
             if(frame>=0)place(layer.swing,clip,frame,sx,sy,layer.scale,layer.scale,
                     swingFlipped(clip,cue.direction),opacity);
