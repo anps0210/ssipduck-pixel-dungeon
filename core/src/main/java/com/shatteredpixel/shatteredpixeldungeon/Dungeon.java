@@ -211,6 +211,7 @@ public class Dungeon {
 	public static boolean dailyReplay;
 	public static String customSeedText = "";
 	public static long seed;
+	public static boolean vendingMachineSpawned;
 	public static long lastPlayed;
 
 	//we initialize the seed separately so that things like interlevelscene can access it early
@@ -235,6 +236,7 @@ public class Dungeon {
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
 		mobsToChampion = 1;
+		vendingMachineSpawned = false;
 
 		Actor.clear();
 		Actor.resetNextID();
@@ -396,6 +398,7 @@ public class Dungeon {
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
 		level.create();
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VendingMachine.spawn(level);
 		
 		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
 		Statistics.qualifiedForBossChallengeBadge = false;
@@ -628,6 +631,7 @@ public class Dungeon {
 			bundle.put( INIT_VER, initialVersion );
 			bundle.put( VERSION, version = Game.versionCode );
 			bundle.put( SEED, seed );
+			bundle.put("vending_machine_spawned", vendingMachineSpawned);
 			bundle.put( CUSTOM_SEED, customSeedText );
 			bundle.put( DAILY, daily );
 			bundle.put( DAILY_REPLAY, dailyReplay );
@@ -728,6 +732,7 @@ public class Dungeon {
 		version = bundle.getInt( VERSION );
 
 		seed = bundle.contains( SEED ) ? bundle.getLong( SEED ) : DungeonSeed.randomSeed();
+		vendingMachineSpawned = bundle.getBoolean("vending_machine_spawned");
 		customSeedText = bundle.getString( CUSTOM_SEED );
 		daily = bundle.getBoolean( DAILY );
 		dailyReplay = bundle.getBoolean( DAILY_REPLAY );
