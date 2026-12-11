@@ -311,7 +311,7 @@ public class Assets {
 		public static final String SUCCUBUS = "sprites/succubus.png";
 		public static final String SCORPIO  = "sprites/scorpio.png";
 		public static final String FISTS    = "sprites/yog_fists.png";
-		public static final String YOG      = "sprites/yog.png";
+		public static final String REMILIA  = "sprites/remilia.png";
 		public static final String LARVA    = "sprites/larva.png";
 		public static final String GHOST    = "sprites/ghost.png";
 		public static final String MAKER    = "sprites/wandmaker.png";

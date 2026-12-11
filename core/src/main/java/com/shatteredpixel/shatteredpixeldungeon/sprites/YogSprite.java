@@ -33,13 +33,22 @@ public class YogSprite extends MobSprite {
 
 		perspectiveRaise = 5 / 16f;
 
-		texture( Assets.Sprites.YOG );
+		texture( Assets.Sprites.REMILIA );
 		
-		TextureFilm frames = new TextureFilm( texture, 20, 19 );
+		TextureFilm frames = new TextureFilm( texture, 24, 32 );
 		
-		idle = new Animation( 10, true );
-		idle.frames( frames, 0, 1, 2, 2, 1, 0, 3, 4, 4, 3, 0, 5, 6, 6, 5 );
-		
+		// Each tick is 10 ms. Wingbeats repeat every 800 ms, breathing every 1200 ms.
+		int[] holds = {14, 10, 15, 5, 5, 10, 1, 9, 11, 14, 10, 15, 1, 4,
+				5, 10, 10, 11, 14, 6, 4, 15, 5, 5, 10, 10, 11};
+		java.util.ArrayList<Integer> sequence = new java.util.ArrayList<>();
+		for (int frame = 0; frame < holds.length; frame++) {
+			for (int tick = 0; tick < holds[frame]; tick++) {
+				sequence.add(frame);
+			}
+		}
+		idle = new Animation(100, true);
+		idle.frames(frames, sequence.toArray());
+
 		run = new Animation( 12, true );
 		run.frames( frames, 0 );
 		
@@ -47,7 +56,7 @@ public class YogSprite extends MobSprite {
 		attack.frames( frames, 0 );
 		
 		die = new Animation( 10, false );
-		die.frames( frames, 0, 7, 8, 9 );
+		die.frames( frames, 0, 0, 0, 0 );
 		
 		play( idle );
 	}

@@ -40,7 +40,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
-import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -68,13 +67,7 @@ public class HallsBossLevel extends Level {
 		viewDistance = Math.min(4, viewDistance);
 	}
 
-	private static final int WIDTH = 32;
-	private static final int HEIGHT = 32;
-
-	private static final int ROOM_LEFT		= WIDTH / 2 - 4;
-	private static final int ROOM_RIGHT		= WIDTH / 2 + 4;
-	private static final int ROOM_TOP		= 8;
-	private static final int ROOM_BOTTOM	= ROOM_TOP + 8;
+	private static final int SIZE = 64;
 
 	@Override
 	public void playLevelMusic() {
@@ -105,95 +98,34 @@ public class HallsBossLevel extends Level {
 	@Override
 	protected boolean build() {
 
-		setSize(WIDTH, HEIGHT);
-
-		for (int i = 0; i < 5; i++) {
-
-			int top;
-			int bottom;
-
-			if (i == 0 || i == 4){
-				top = Random.IntRange(ROOM_TOP-1, ROOM_TOP+3);
-				bottom = Random.IntRange(ROOM_BOTTOM+2, ROOM_BOTTOM+6);
-			} else if (i == 1 || i == 3){
-				top = Random.IntRange(ROOM_TOP-5, ROOM_TOP-1);
-				bottom = Random.IntRange(ROOM_BOTTOM+6, ROOM_BOTTOM+10);
-			} else {
-				top = Random.IntRange(ROOM_TOP-6, ROOM_TOP-3);
-				bottom = Random.IntRange(ROOM_BOTTOM+8, ROOM_BOTTOM+12);
-			}
-
-			Painter.fill(this, 4 + i * 5, top, 5, bottom - top + 1, Terrain.EMPTY);
-
-			if (i == 2) {
-				int entrance = (6 + i * 5) + (bottom - 1) * width();
-				transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
-			}
-
-		}
-
-		int exitCell = width/2 + ((ROOM_TOP+1) * width);
-		int bossPos = exitCell + width*3;
-
-		boolean[] patch = Patch.generate(width, height, 0.20f, 0, true);
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.EMPTY && patch[i]) {
-				map[i] = distance(i, bossPos)+Random.Int(5) >= 10 ? Terrain.REGION_DECO : Terrain.STATUE;
+		setSize(SIZE, SIZE);
+		boolean[] water = Patch.generate(width, height, 0.30f, 3, true);
+		// Doubled coordinates center the circle between the four middle tiles.
+		int diameter = SIZE - 2;
+		for (int y = 1; y < height - 1; y++) {
+			for (int x = 1; x < width - 1; x++) {
+				int dx = 2 * x - (SIZE - 1);
+				int dy = 2 * y - (SIZE - 1);
+				if (dx * dx + dy * dy <= diameter * diameter) {
+					int cell = x + y * width;
+					if (water[cell]) {
+						map[cell] = Terrain.WATER;
+					} else {
+						map[cell] = Random.Int(4) == 0 ? Terrain.EMPTY_DECO : Terrain.EMPTY;
+					}
+				}
 			}
 		}
 
-		map[entrance()] = Terrain.ENTRANCE;
-
-		Painter.fill(this, ROOM_LEFT-1, ROOM_TOP-1, 11, 11, Terrain.EMPTY );
-
-		patch = Patch.generate(width, height, 0.30f, 3, true);
-		for (int i = 0; i < length(); i++) {
-			if ((map[i] == Terrain.EMPTY || map[i] == Terrain.STATUE || map[i] == Terrain.REGION_DECO) && patch[i]) {
-				map[i] = Terrain.WATER;
-			}
-		}
-
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.EMPTY && Random.Int(4) == 0) {
-				map[i] = Terrain.EMPTY_DECO;
-			}
-		}
-
-		Painter.fill(this, ROOM_LEFT, ROOM_TOP, 9, 9, Terrain.EMPTY_SP );
-
-		Painter.fill(this, ROOM_LEFT, ROOM_TOP, 9, 2, Terrain.WALL_DECO );
-		Painter.fill(this, ROOM_LEFT, ROOM_BOTTOM-1, 2, 2, Terrain.WALL_DECO );
-		Painter.fill(this, ROOM_RIGHT-1, ROOM_BOTTOM-1, 2, 2, Terrain.WALL_DECO );
-
-		Painter.fill(this, ROOM_LEFT+3, ROOM_TOP+2, 3, 4, Terrain.EMPTY );
-
-		LevelTransition exit = new LevelTransition(this, exitCell, LevelTransition.Type.REGULAR_EXIT);
-		exit.top--;
-		exit.left--;
-		exit.right++;
-		transitions.add(exit);
-
-		CustomTilemap vis = new CenterPieceVisuals();
-		vis.pos(ROOM_LEFT, ROOM_TOP+1);
-		customTiles.add(vis);
-
-		vis = new CenterPieceWalls();
-		vis.pos(ROOM_LEFT, ROOM_TOP);
-		customWalls.add(vis);
-
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.REGION_DECO && Random.Int(2) == 0) {
-				map[i] = Terrain.REGION_DECO_ALT;
-			}
-		}
-
-		//basic version of building flag maps for the pathfinder test
-		for (int i = 0; i < length; i++){
-			passable[i]	= ( Terrain.flags[map[i]] & Terrain.PASSABLE) != 0;
-		}
-
-		//ensures a path to the exit exists
-		return (PathFinder.getStep(entrance(), exit(), passable) != -1);
+		int center = SIZE / 2 + (SIZE / 2) * width;
+		int entrance = SIZE / 2 + (height - 4) * width;
+		// Yog and its fists use the exit as their spawn anchor.
+		int exit = center - 3 * width;
+		transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
+		transitions.add(new LevelTransition(this, exit, LevelTransition.Type.REGULAR_EXIT));
+		map[entrance] = Terrain.ENTRANCE;
+		map[exit] = Terrain.EMPTY_SP;
+		return true;
 	}
 
 	@Override
