@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.BulletLayer;
+import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaOutro;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -205,6 +206,7 @@ public class GameScene extends PixelScene {
 	private Group effects;
 	private YogDzewa bulletBoss;
 	private BulletLayer bullets;
+	private RemiliaOutro outro;
 	private Group gases;
 	private Group spells;
 	private Group statuses;
@@ -814,6 +816,7 @@ public class GameScene extends PixelScene {
 		}
 
 		Emitter.freezeEmitters = false;
+		if (outro != null) outro.close();
 		
 		scene = null;
 		Badges.saveGlobal();
@@ -914,8 +917,24 @@ public class GameScene extends PixelScene {
 				bullets.killAndErase();
 				bullets.destroy();
 				bullets = null;
-				bulletBoss = null;
 			}
+		}
+
+		if (bulletBoss != null && bulletBoss.playingOutro() && Dungeon.hero.isAlive() && !Game.switchingScene()) {
+			if (outro == null) outro = new RemiliaOutro(bulletBoss);
+			if (outro.update(Math.min(.2f, Gdx.graphics.getDeltaTime())) && actorThread != null) {
+				synchronized (actorThread) {
+					if (Actor.waitingBetweenActions) {
+						outro.close();
+						outro = null;
+						bulletBoss.finishOutro();
+						bulletBoss = null;
+					}
+				}
+			}
+		} else if (outro != null) {
+			outro.close();
+			outro = null;
 		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;

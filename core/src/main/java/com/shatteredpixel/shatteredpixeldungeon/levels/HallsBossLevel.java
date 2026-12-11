@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
@@ -45,7 +46,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
@@ -71,12 +71,14 @@ public class HallsBossLevel extends Level {
 
 	@Override
 	public void playLevelMusic() {
-		if (locked && BossHealthBar.isAssigned()){
-			if (BossHealthBar.isBleeding()){
-				Music.INSTANCE.play(Assets.Music.HALLS_BOSS_FINALE, true);
-			} else {
-				Music.INSTANCE.play(Assets.Music.HALLS_BOSS, true);
+		if (locked){
+			for (Mob mob : mobs) {
+				if (mob instanceof YogDzewa && ((YogDzewa)mob).playingOutro()) {
+					Music.INSTANCE.end();
+					return;
+				}
 			}
+			Music.INSTANCE.play(Assets.Music.REMILIA_BATTLE, true);
 		//if exit isn't unlocked
 		} else if (map[exit()] != Terrain.EXIT || Statistics.amuletObtained){
 			Music.INSTANCE.end();
@@ -213,6 +215,9 @@ public class HallsBossLevel extends Level {
 		}
 
 		GameScene.add( boss );
+		Game.runOnRenderThread(() -> {
+			if (Dungeon.level == this && locked) playLevelMusic();
+		});
 	}
 
 	@Override
@@ -256,10 +261,18 @@ public class HallsBossLevel extends Level {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		boolean legacyFight = false;
 		for (Mob m : mobs){
 			if (m instanceof YogDzewa){
-				((YogDzewa) m).updateVisibility(this);
+				YogDzewa boss = (YogDzewa)m;
+				boss.updateVisibility(this);
+				legacyFight = boss.restoredLegacyFight;
 			}
+		}
+		if (locked && legacyFight) {
+			mobs.removeIf(m -> m instanceof YogFist || m instanceof YogDzewa.Larva
+					|| m instanceof YogDzewa.YogRipper || m instanceof YogDzewa.YogEye
+					|| m instanceof YogDzewa.YogScorpio);
 		}
 	}
 

@@ -29,7 +29,14 @@ public final class RemiliaPattern {
         new Stream(6, .80f, -15, 30, "blue_large", 9, 3.5f, 2.5f, 10),
         new Stream(3, .24f, 9, 15, "red_small", 5, 1.5f, 3.5f, 6)
     };
-    public final BulletField field = new BulletField(STREAMS[0].type, STREAMS[1].type, STREAMS[2].type);
+    private final VampireIllusion spell = new VampireIllusion(VampireIllusion.ROWS);
+    public final BulletField field = new BulletField(STREAMS[0].type, STREAMS[1].type, STREAMS[2].type,
+            spell.ring, spell.seed);
+    private volatile boolean spellActive;
+
+    public void observeHealth(int hp) {
+        if (hp > 0 && hp <= VampireIllusion.START_HP) spellActive = true;
+    }
     private final float[] next = new float[STREAMS.length], angles = new float[STREAMS.length];
     private float clock, scale = idleScale, actionGrace;
 
@@ -51,7 +58,10 @@ public final class RemiliaPattern {
             float change = idleScale == 1f ? 1f : real*(1-idleScale)/ramp;
             scale += Math.max(-change, Math.min(change, target-scale));
             float dt = real*scale;
-            if (clock < FIRE) {
+            if (spellActive) {
+                spell.emit(field, dt, bx+(bossEndX-bx)*f, by+(bossEndY-by)*f,
+                        hx+(endX-hx)*f, hy+(endY-hy)*f);
+            } else if (clock < FIRE) {
                 for (int i=0; i<STREAMS.length; i++) {
                     if (clock + .00001f < next[i] || next[i] >= FIRE-.00001f) continue;
                     Stream e = STREAMS[i];
@@ -74,12 +84,16 @@ public final class RemiliaPattern {
     public synchronized Bundle save() {
         Bundle out = new Bundle();
         field.save(out);
+        out.put("vampire_illusion",spellActive);
+        spell.save(out);
         out.put("clock", clock); out.put("scale", scale); out.put("grace", actionGrace);
         out.put("next", next); out.put("angles", angles);
         return out;
     }
     public synchronized void load(Bundle in) {
         field.load(in);
+        spellActive = in.getBoolean("vampire_illusion");
+        if (spellActive) spell.load(in);
         clock = in.getFloat("clock"); scale = in.getFloat("scale"); actionGrace = in.getFloat("grace");
         System.arraycopy(in.getFloatArray("next"), 0, next, 0, next.length);
         System.arraycopy(in.getFloatArray("angles"), 0, angles, 0, angles.length);

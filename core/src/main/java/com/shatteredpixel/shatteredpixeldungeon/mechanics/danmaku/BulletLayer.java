@@ -24,8 +24,9 @@ public final class BulletLayer extends Group {
     public BulletLayer(YogDzewa boss) {
         this.boss = boss;
         pattern = boss.normalPattern;
-        used = new int[pattern.field.types.length];
+        used = new int[pattern.field.types.length+2];
         for (int i=0; i<used.length; i++) pools.add(new ArrayList<Image>());
+        add(new SeedBatch(pattern.field));
         add(dot);
         visible = false;
     }
@@ -59,24 +60,40 @@ public final class BulletLayer extends Group {
         for (int i=0; i<field.size(); i++) {
             BulletField.Bullet bullet = field.get(i);
             BulletField.Type type = field.types[bullet.type];
-            ArrayList<Image> images = pools.get(bullet.type);
-            int index = used[bullet.type]++;
-            if (index == images.size()) {
-                Image image = new Image(type.sprite);
-                image.scale.set(type.size/image.width);
-                image.active = false;
-                images.add(image);
-                addToBack(image);
+            if (bullet.type == VampireIllusion.SEED) continue;
+            if (bullet.type == VampireIllusion.RING) {
+                // The ring travels straight. Reconstruct its previous positions; ghosts are visuals only.
+                for (int echo=1; echo<=2; echo++) {
+                    float lag = echo*.055f;
+                    if (bullet.age < lag) continue;
+                    float f = lag/bullet.age;
+                    place(field.types.length+echo-1, type, bullet.x+(bullet.originX-bullet.x)*f,
+                            bullet.y+(bullet.originY-bullet.y)*f, 1f/(2+echo));
+                }
             }
-            Image image = images.get(index);
-            image.visible = true;
-            image.x = bullet.x-type.size/2;
-            image.y = bullet.y-type.size/2;
+            place(bullet.type, type, bullet.x, bullet.y, 1);
         }
         for (int i=0; i<used.length; i++) {
             ArrayList<Image> images = pools.get(i);
             for (int j=used[i]; j<images.size() && images.get(j).visible; j++) images.get(j).visible = false;
         }
+    }
+
+    private void place(int pool, BulletField.Type type, float x, float y, float alpha) {
+        ArrayList<Image> images = pools.get(pool);
+        int index = used[pool]++;
+        if (index == images.size()) {
+            Image image = new Image(type.sprite);
+            image.scale.set(type.size/image.width);
+            image.alpha(alpha);
+            image.active = false;
+            images.add(image);
+            addToBack(image);
+        }
+        Image image = images.get(index);
+        image.visible = true;
+        image.x = x-type.size/2;
+        image.y = y-type.size/2;
     }
 
     public void applyPendingHit() {

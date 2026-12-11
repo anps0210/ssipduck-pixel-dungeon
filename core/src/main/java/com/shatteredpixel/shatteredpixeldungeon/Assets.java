@@ -153,6 +153,8 @@ public class Assets {
 		public static final String HALLS_2              = "music/halls_2.ogg";
 		public static final String HALLS_3              = "music/halls_3.ogg";
 		public static final String HALLS_TENSE          = "music/halls_tense.ogg";
+		public static final String REMILIA_BATTLE = "music/remil.mp3";
+		public static final String REMILIA_OUTRO = "music/remil2.mp3";
 		public static final String HALLS_BOSS           = "music/halls_boss.ogg";
 		public static final String HALLS_BOSS_FINALE    = "music/halls_boss_finale.ogg";
 	}
