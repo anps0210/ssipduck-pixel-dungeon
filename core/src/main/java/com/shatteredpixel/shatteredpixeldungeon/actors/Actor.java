@@ -245,6 +245,9 @@ public abstract class Actor implements Bundlable {
 		return current != null ? current.actPriority : HERO_PRIO;
 	}
 	
+	// Guarded by the actor thread monitor. The renderer may deliver real-time damage
+	// only inside this yield, without waking the scheduler or spending a turn.
+	public static boolean waitingBetweenActions;
 	public static boolean keepActorThreadAlive = true;
 	
 	public static void process() {
@@ -321,9 +324,12 @@ public abstract class Actor implements Bundlable {
 					Thread.currentThread().notify();
 					
 					try {
+						waitingBetweenActions = true;
 						Thread.currentThread().wait();
 					} catch (InterruptedException e) {
 						interrupted = true;
+					} finally {
+						waitingBetweenActions = false;
 					}
 				}
 			}

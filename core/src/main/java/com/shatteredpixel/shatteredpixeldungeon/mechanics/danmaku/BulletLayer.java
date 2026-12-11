@@ -1,0 +1,91 @@
+package com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+/** World-space visuals are owned by the scene; simulation state belongs to the encounter. */
+public final class BulletLayer extends Group {
+    private final YogDzewa boss;
+    private final RemiliaPattern pattern;
+    private final ArrayList<ArrayList<Image>> pools = new ArrayList<>();
+    private final int[] used;
+    private final ColorBlock dot = new ColorBlock(1.5f, 1.5f, 0xFFFFFFFF);
+    private float hx, hy, bx, by;
+    private boolean sampled;
+
+    public BulletLayer(YogDzewa boss) {
+        this.boss = boss;
+        pattern = boss.normalPattern;
+        used = new int[pattern.field.types.length];
+        for (int i=0; i<used.length; i++) pools.add(new ArrayList<Image>());
+        add(dot);
+        visible = false;
+    }
+
+    public boolean inCombat() {
+        return boss.normalPatternActive() && Dungeon.level.locked && Dungeon.hero.isAlive();
+    }
+
+    public void resetSamples() { sampled = false; }
+
+    public void tick(float elapsed, boolean paused) {
+        Hero hero = Dungeon.hero;
+        if (!inCombat()) {
+            visible = sampled = false;
+            return;
+        }
+        CharSprite h = hero.sprite, b = boss.sprite;
+        float x = h.x+h.width()/2, y = h.y+h.height()/2;
+        float ex = b.x+b.width()/2, ey = b.y+b.height()/2;
+        if (!paused && sampled) {
+            boolean acting = h.isMoving || !hero.ready || hero.curAction != null || hero.resting;
+            pattern.advance(elapsed, acting, hx, hy, x, y, bx, by, ex, ey,
+                    Dungeon.level.width()*DungeonTilemap.SIZE, Dungeon.level.height()*DungeonTilemap.SIZE);
+        }
+        sampled = !paused;
+        visible = true;
+        hx = x; hy = y; bx = ex; by = ey;
+        dot.x = x-dot.width()/2; dot.y = y-dot.height()/2;
+        Arrays.fill(used, 0);
+        BulletField field = pattern.field;
+        for (int i=0; i<field.size(); i++) {
+            BulletField.Bullet bullet = field.get(i);
+            BulletField.Type type = field.types[bullet.type];
+            ArrayList<Image> images = pools.get(bullet.type);
+            int index = used[bullet.type]++;
+            if (index == images.size()) {
+                Image image = new Image(type.sprite);
+                image.scale.set(type.size/image.width);
+                image.active = false;
+                images.add(image);
+                addToBack(image);
+            }
+            Image image = images.get(index);
+            image.visible = true;
+            image.x = bullet.x-type.size/2;
+            image.y = bullet.y-type.size/2;
+        }
+        for (int i=0; i<used.length; i++) {
+            ArrayList<Image> images = pools.get(i);
+            for (int j=used[i]; j<images.size() && images.get(j).visible; j++) images.get(j).visible = false;
+        }
+    }
+
+    public void applyPendingHit() {
+        int damage = pattern.field.pendingDamage;
+        if (damage <= 0 || !inCombat()) return;
+        pattern.field.pendingDamage = 0;
+        Hero hero = Dungeon.hero;
+        hero.damage(damage, boss);
+        if (!hero.isAlive()) Dungeon.fail(boss);
+        else hero.sprite.flash();
+    }
+}

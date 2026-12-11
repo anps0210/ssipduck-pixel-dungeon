@@ -21,6 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SakuyaTimeStop;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
+import com.badlogic.gdx.Gdx;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.BulletLayer;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -197,6 +203,8 @@ public class GameScene extends PixelScene {
 	private Group floorEmitters;
 	private Group emitters;
 	private Group effects;
+	private YogDzewa bulletBoss;
+	private BulletLayer bullets;
 	private Group gases;
 	private Group spells;
 	private Group statuses;
@@ -838,6 +846,7 @@ public class GameScene extends PixelScene {
 	
 	@Override
 	public synchronized void onPause() {
+		if (bullets != null) bullets.resetSamples();
 		try {
 			if (!Dungeon.hero.ready) waitForActorThread(500, false);
 			Dungeon.saveAll();
@@ -884,6 +893,30 @@ public class GameScene extends PixelScene {
 		}
 
 		super.update();
+
+		if (bullets == null && bulletBoss != null && bulletBoss.normalPatternActive()
+				&& Dungeon.level.locked && Dungeon.hero.isAlive()) {
+			bullets = new BulletLayer(bulletBoss);
+			effects.add(bullets);
+		}
+		if (bullets != null) {
+			boolean paused = Game.switchingScene() || Game.elapsed <= 0 || interfaceBlockingHero()
+					|| (inventory != null && inventory.visible)
+					|| SakuyaTimeStop.active(Dungeon.hero)
+					|| Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) != null;
+			bullets.tick(Math.min(.2f, Gdx.graphics.getDeltaTime()), paused);
+			if (!paused && bullets.inCombat() && actorThread != null) {
+				synchronized (actorThread) {
+					if (Actor.waitingBetweenActions) bullets.applyPendingHit();
+				}
+			}
+			if (!bullets.inCombat()) {
+				bullets.killAndErase();
+				bullets.destroy();
+				bullets = null;
+				bulletBoss = null;
+			}
+		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
@@ -1097,6 +1130,9 @@ public class GameScene extends PixelScene {
 		sprite.visible = sprite.visibleOutOfFFOV || Dungeon.level.heroFOV[mob.pos];
 		mobs.add( sprite );
 		sprite.link( mob );
+		if (mob instanceof YogDzewa && Dungeon.level instanceof HallsBossLevel) {
+			bulletBoss = (YogDzewa)mob;
+		}
 		sortMobSprites();
 	}
 

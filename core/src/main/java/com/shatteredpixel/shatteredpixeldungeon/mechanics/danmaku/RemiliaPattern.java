@@ -1,0 +1,87 @@
+package com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku;
+
+import com.watabou.utils.Bundle;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+
+/** Normal 1 tuning. Angles are degrees clockwise; times are seconds. */
+public final class RemiliaPattern {
+    public static final float FIRE = 6f, REST = .8f, HERO_RADIUS = 2f, HIT_GRACE = .8f;
+    public static final float RAMP_UP = .1f, RAMP_DOWN = .2f, INPUT_GRACE = .045f;
+    public static final int MOVE_TURNS = 5;
+    public float idleScale = .30f;
+    private static final int TILE = DungeonTilemap.SIZE;
+
+    private static final class Stream {
+        final int count;
+        final float interval, rotation, offset;
+        final BulletField.Type type;
+        Stream(int count, float interval, float rotation, float offset, String sprite,
+               float size, float radius, float tilesPerSecond, int damage) {
+            this.count = count;
+            this.interval = interval;
+            this.rotation = rotation;
+            this.offset = offset;
+            type = new BulletField.Type("effects/remilia/"+sprite+".png", size, radius, tilesPerSecond*TILE, damage);
+        }
+    }
+    private static final Stream[] STREAMS = {
+        new Stream(6, 1.10f, 12, 0, "red_ring", 19, 7, 1.5f, 18),
+        new Stream(6, .80f, -15, 30, "blue_large", 9, 3.5f, 2.5f, 10),
+        new Stream(3, .24f, 9, 15, "red_small", 5, 1.5f, 3.5f, 6)
+    };
+    public final BulletField field = new BulletField(STREAMS[0].type, STREAMS[1].type, STREAMS[2].type);
+    private final float[] next = new float[STREAMS.length], angles = new float[STREAMS.length];
+    private float clock, scale = idleScale, actionGrace;
+
+    public RemiliaPattern() {
+        for (int i=0; i<angles.length; i++) angles[i] = STREAMS[i].offset;
+    }
+
+    // Subdivide both moving centers as well as bullets, including frames spanning a volley.
+    public synchronized void advance(float elapsed, boolean acting, float hx, float hy, float endX, float endY,
+                                     float bx, float by, float bossEndX, float bossEndY, int width, int height) {
+        if (elapsed <= 0) return;
+        int steps = (int)Math.ceil(elapsed*120);
+        float real = elapsed/steps;
+        for (int s=0; s<steps; s++) {
+            float f = (float)s/steps, g = (float)(s+1)/steps;
+            actionGrace = acting ? INPUT_GRACE : Math.max(0, actionGrace-real);
+            float target = actionGrace > 0 ? 1f : idleScale;
+            float ramp = target > scale ? RAMP_UP : RAMP_DOWN;
+            float change = idleScale == 1f ? 1f : real*(1-idleScale)/ramp;
+            scale += Math.max(-change, Math.min(change, target-scale));
+            float dt = real*scale;
+            if (clock < FIRE) {
+                for (int i=0; i<STREAMS.length; i++) {
+                    if (clock + .00001f < next[i] || next[i] >= FIRE-.00001f) continue;
+                    Stream e = STREAMS[i];
+                    for (int n=0; n<e.count; n++) {
+                        field.spawn(i, bx+(bossEndX-bx)*f, by+(bossEndY-by)*f, angles[i]+360f*n/e.count);
+                    }
+                    angles[i] = (angles[i]+e.rotation)%360;
+                    next[i] += e.interval;
+                }
+            }
+            field.advance(dt, real, hx+(endX-hx)*f, hy+(endY-hy)*f,
+                    hx+(endX-hx)*g, hy+(endY-hy)*g, HERO_RADIUS, HIT_GRACE, width, height);
+            clock += dt;
+            if (clock >= FIRE+REST) {
+                clock -= FIRE+REST;
+                java.util.Arrays.fill(next, 0);
+            }
+        }
+    }
+    public synchronized Bundle save() {
+        Bundle out = new Bundle();
+        field.save(out);
+        out.put("clock", clock); out.put("scale", scale); out.put("grace", actionGrace);
+        out.put("next", next); out.put("angles", angles);
+        return out;
+    }
+    public synchronized void load(Bundle in) {
+        field.load(in);
+        clock = in.getFloat("clock"); scale = in.getFloat("scale"); actionGrace = in.getFloat("grace");
+        System.arraycopy(in.getFloatArray("next"), 0, next, 0, next.length);
+        System.arraycopy(in.getFloatArray("angles"), 0, angles, 0, angles.length);
+    }
+}

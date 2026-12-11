@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.RemiliaPattern;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -84,7 +86,30 @@ public class YogDzewa extends Mob {
 		properties.add(Property.STATIC);
 	}
 
-	private int phase = 0;
+	private volatile int phase = 0;
+	public final RemiliaPattern normalPattern = new RemiliaPattern();
+	private int moveTurns;
+
+	public boolean normalPatternActive() {
+		return phase == 1 && Dungeon.level instanceof HallsBossLevel;
+	}
+
+	private void normalPatternTurn() {
+		if (++moveTurns >= RemiliaPattern.MOVE_TURNS && !rooted) {
+			moveTurns = 0;
+			int offset = Random.Int(8);
+			for (int i = 0; i < 8; i++) {
+				int next = pos + PathFinder.NEIGHBOURS8[(offset+i)%8];
+				if (Dungeon.level.passable[next] && Actor.findChar(next) == null) {
+					int from = pos;
+					move(next);
+					moveSprite(from, pos);
+					break;
+				}
+			}
+		}
+		spend(TICK);
+	}
 
 	private float abilityCooldown;
 	private static final int MIN_ABILITY_CD = 10;
@@ -189,6 +214,12 @@ public class YogDzewa extends Mob {
 			spend(TICK);
 			return true;
 		} else {
+
+			if (normalPatternActive()) {
+				targetedCells.clear();
+				normalPatternTurn();
+				return true;
+			}
 
 			//delay fire on a rooted hero
 			if (!targetedCells.isEmpty() && !Dungeon.hero.rooted) {
@@ -599,6 +630,10 @@ public class YogDzewa extends Mob {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(PHASE, phase);
+		if (phase == 1) {
+			bundle.put("normal_pattern", normalPattern.save());
+			bundle.put("normal_move_turns", moveTurns);
+		}
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
@@ -618,6 +653,10 @@ public class YogDzewa extends Mob {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		phase = bundle.getInt(PHASE);
+		if (phase == 1 && bundle.contains("normal_pattern")) {
+			normalPattern.load(bundle.getBundle("normal_pattern"));
+			moveTurns = bundle.getInt("normal_move_turns");
+		}
 		if (phase != 0) {
 			BossHealthBar.assignBoss(this);
 			if (phase == 5) BossHealthBar.bleed(true);
