@@ -68,17 +68,41 @@ public class HallsBossLevel extends Level {
 	}
 
 	private static final int SIZE = 64;
+	private boolean revealed;
+
+	public int bossSpawnCell() {
+		return exit() + width()*3;
+	}
+
+	public void revealArena() {
+		revealed = true;
+		java.util.Arrays.fill(visited, true);
+		Dungeon.observe();
+		GameScene.updateFog();
+	}
+
+	@Override
+	public void updateFieldOfView(Char ch, boolean[] fov) {
+		super.updateFieldOfView(ch, fov);
+		if (revealed && ch == Dungeon.hero) java.util.Arrays.fill(fov, true);
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put("remilia_revealed", revealed);
+	}
 
 	@Override
 	public void playLevelMusic() {
 		if (locked){
 			for (Mob mob : mobs) {
-				if (mob instanceof YogDzewa && ((YogDzewa)mob).playingOutro()) {
-					Music.INSTANCE.end();
+				if (mob instanceof YogDzewa && ((YogDzewa)mob).normalPatternActive()) {
+					Music.INSTANCE.play(Assets.Music.REMILIA_BATTLE, true);
 					return;
 				}
 			}
-			Music.INSTANCE.play(Assets.Music.REMILIA_BATTLE, true);
+			Music.INSTANCE.end();
 		//if exit isn't unlocked
 		} else if (map[exit()] != Terrain.EXIT || Statistics.amuletObtained){
 			Music.INSTANCE.end();
@@ -195,7 +219,7 @@ public class HallsBossLevel extends Level {
 		Dungeon.observe();
 
 		YogDzewa boss = new YogDzewa();
-		boss.pos = exit() + width*3;
+		boss.pos = bossSpawnCell();
 
 		//push any char that is already here away
 		if (Actor.findChar(boss.pos) != null){
@@ -215,9 +239,6 @@ public class HallsBossLevel extends Level {
 		}
 
 		GameScene.add( boss );
-		Game.runOnRenderThread(() -> {
-			if (Dungeon.level == this && locked) playLevelMusic();
-		});
 	}
 
 	@Override
@@ -261,14 +282,17 @@ public class HallsBossLevel extends Level {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		revealed = bundle.getBoolean("remilia_revealed") || map[exit()] == Terrain.EXIT;
 		boolean legacyFight = false;
 		for (Mob m : mobs){
 			if (m instanceof YogDzewa){
 				YogDzewa boss = (YogDzewa)m;
+				revealed |= boss.encounterStarted();
 				boss.updateVisibility(this);
 				legacyFight = boss.restoredLegacyFight;
 			}
 		}
+		if (revealed) java.util.Arrays.fill(visited, true);
 		if (locked && legacyFight) {
 			mobs.removeIf(m -> m instanceof YogFist || m instanceof YogDzewa.Larva
 					|| m instanceof YogDzewa.YogRipper || m instanceof YogDzewa.YogEye

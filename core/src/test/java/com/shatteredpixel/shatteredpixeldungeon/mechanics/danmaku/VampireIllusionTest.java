@@ -16,14 +16,18 @@ public class VampireIllusionTest {
         }
         return null;
     }
-    @Test public void thresholdKeepsLiveShotsAndAimsOnceAtVolleyTime() {
+    @Test public void thresholdClearsLiveShotsAndAimsOnceAtVolleyTime() {
         fight.idleScale=1;
         fight.observeHealth(801);
         step(fight,1);
         assertEquals(15,fight.field.size());
         fight.observeHealth(800);
+        int[] flashes={0};
+        assertTrue(fight.clearPreviousWave((x,y)->flashes[0]++));
+        assertEquals(15,flashes[0]);
+        assertFalse(fight.clearPreviousWave(null));
         step(fight,1);
-        assertEquals(23,fight.field.size());
+        assertEquals(8,fight.field.size());
         BulletField.Bullet first= find(fight.field,VampireIllusion.RING,0,0,0);
         assertNotNull(first);
         assertEquals(-70,first.heading,0);
@@ -34,14 +38,14 @@ public class VampireIllusionTest {
     }
     @Test public void distanceSpacingStationaryHoldCurlOverlapAndSave() {
         fight.idleScale=1;
-        fight.observeHealth(500);
-        step(fight,280); // 1.4 s: deposit complete
+        fight.observeHealth(700);
+        step(fight,420); // 2.1 s: deposit complete
         BulletField f=fight.field;
         BulletField.Bullet early=find(f,VampireIllusion.SEED,0,4,1);
-        BulletField.Bullet late=find(f,VampireIllusion.SEED,0,4,28);
+        BulletField.Bullet late=find(f,VampireIllusion.SEED,0,4,42);
         assertNotNull(early);
         assertNotNull(late);
-        assertEquals(108,Math.hypot(late.x-early.x,late.y-early.y),.005);
+        assertEquals(164,Math.hypot(late.x-early.x,late.y-early.y),.005);
         assertEquals(early.originX,early.x,0);
         assertEquals(late.originY,late.y,0);
         assertEquals(120,early.turnRate,.001f);
@@ -60,6 +64,76 @@ public class VampireIllusionTest {
         step(fight,50);
         assertTrue(early.x>x);
     }
+    @Test public void releaseUsesOneNewBearingEvenAcrossSaveAndPlayerMovement() {
+        fight.idleScale=1;
+        fight.observeHealth(800);
+        step(fight,420); // rings fired east
+        for (int i=0; i<26; i++) {
+            fight.advance(.005f,false,500,900,500,900,500,500,500,500,1024,1024);
+        }
+        BulletField.Bullet first=find(fight.field,VampireIllusion.SEED,0,0,1);
+        assertEquals(90,first.aim,.001);
+        RemiliaPattern restored=new RemiliaPattern();
+        restored.idleScale=1;
+        restored.load(fight.save()); // within the 20 ms activation stagger
+        for (int i=0; i<80; i++) {
+            fight.advance(.005f,false,500,900,500,900,500,500,500,500,1024,1024);
+            restored.advance(.005f,false,100,500,100,500,500,500,500,500,1024,1024);
+        }
+        assertEquals(90,find(restored.field,VampireIllusion.SEED,0,7,42).aim,.001);
+        // A later volley aims at the new player position. Compare only the released wave.
+        for (int ray=0; ray<8; ray++) for (int order=1; order<=42; order++) {
+            BulletField.Bullet a=find(fight.field,VampireIllusion.SEED,0,ray,order);
+            BulletField.Bullet b=find(restored.field,VampireIllusion.SEED,0,ray,order);
+            assertEquals(a.x,b.x,0);
+            assertEquals(a.y,b.y,0);
+        }
+    }
+
+    @Test public void everySeedPassesThroughTheReleasePositionAfterThePlayerDodges() {
+        fight.idleScale=1;
+        fight.observeHealth(800);
+        step(fight,420);
+        for (int i=0; i<30; i++)
+            fight.advance(.005f,false,640,660,640,660,500,500,500,500,1024,1024);
+        BulletField.Bullet[] wave = new BulletField.Bullet[336];
+        boolean[] passed = new boolean[wave.length];
+        int size=0;
+        for (int i=0; i<fight.field.size(); i++) {
+            BulletField.Bullet b=fight.field.get(i);
+            if (b.type==VampireIllusion.SEED) wave[size++]=b;
+        }
+        assertEquals(wave.length,size);
+        for (int tick=0; tick<800; tick++) {
+            fight.advance(.01f,false,150,450,150,450,500,500,500,500,1024,1024);
+            for (int i=0; i<size; i++) {
+                BulletField.Bullet b=wave[i];
+                if (b.cycle==0 && Math.hypot(b.x-640,b.y-660)<.7) passed[i]=true;
+            }
+        }
+        for (boolean hit : passed) assertTrue(hit);
+    }
+
+    @Test public void adjacentTracesExchangeLateralOrderWhileCloudAdvances() {
+        fight.idleScale=1;
+        fight.observeHealth(800);
+        step(fight,840);
+        int crossings=0;
+        float forward=0;
+        for (int n=1; n<=42; n++) {
+            for (int ray=0; ray<8; ray++) {
+                BulletField.Bullet b=find(fight.field,VampireIllusion.SEED,0,ray,n);
+                forward+=b.x-b.originX;
+                if (ray==0) continue;
+                BulletField.Bullet previous=find(fight.field,VampireIllusion.SEED,0,ray-1,n);
+                assertTrue(previous.originY<b.originY);
+                if (previous.y>b.y) crossings++;
+            }
+        }
+        assertTrue("crossed neighboring traces: "+crossings,crossings>=30);
+        assertTrue("mean forward displacement", forward/(8*42)>16);
+    }
+
     @Test public void tripleRowsAreStaggeredAndFrameIndependent() {
         for (float dt : new float[]{.005f,.025f}) {
             VampireIllusion spell=new VampireIllusion(3);

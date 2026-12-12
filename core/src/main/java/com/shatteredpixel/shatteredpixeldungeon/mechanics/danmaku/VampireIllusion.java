@@ -12,14 +12,17 @@ public final class VampireIllusion {
     static final int FAN_COUNT = 8, ROWS = 1; // 1 = center, 2 = paired, 3 = center + paired
     static final float FAN_DEGREES = 140, PERIOD = 2.15f;
     static final float TILE = DungeonTilemap.SIZE;
-    static final float RING_SPEED = 5*TILE, TRACE_LENGTH = 7*TILE, SPACING = .25f*TILE;
+    static final float RING_SPEED = 5*TILE, TRACE_LENGTH = 10.5f*TILE, SPACING = .25f*TILE;
     static final float ROW_OFFSET = 5, ROW_STAGGER = .33f*SPACING;
     static final float HOLD = .12f, RELEASE_STAGGER = .02f;
     static final float START_SPEED = .2f*TILE, MAX_SPEED = 4*TILE, ACCEL_TIME = 1.5f;
     static final float BASE_TURN = 120, EXTRA_TURN = 175, FULL_TURN_TIME = 1.5f, UNWIND_TIME = 1f;
     static final int FIRST_SPIN = 1; // positive is clockwise in screen coordinates
-    static final float ACTIVE_LIFE = 6f, FORWARD_WEIGHT = .38f;
-    static final float RING_SIZE = 19, RING_RADIUS = 7, SEED_SIZE = 5, SEED_RADIUS = 1.5f;
+    static final float ACTIVE_LIFE = 6f;
+    static final float TRACE_PHASE = 137.5f, ORDER_PHASE = 13f;
+    static final float FORWARD_WEIGHT = .84f, INITIAL_CURL = 1.12f, EXIT_CURL = .38f;
+    static final float LATERAL_STRETCH = 1.45f;
+    static final float RING_SIZE = 23, RING_RADIUS = 7, SEED_SIZE = 6, SEED_RADIUS = 1.5f;
     static final int RING_DAMAGE = 18, SEED_DAMAGE = 6;
     final BulletField.Type ring = new BulletField.Type("effects/remilia/purple_ring.png",
             RING_SIZE, RING_RADIUS, RING_SPEED, RING_DAMAGE);
@@ -27,6 +30,9 @@ public final class VampireIllusion {
             SEED_SIZE, SEED_RADIUS, 0, SEED_DAMAGE);
     private float untilFan;
     private int cycle;
+    private float playerBearing, playerX, playerY;
+    private int releasedCycle = -1;
+    private float releaseBearing, focusX, focusY;
     private final int rows;
 
     VampireIllusion(int rows) {
@@ -38,9 +44,16 @@ public final class VampireIllusion {
         seed.path = this::moveSeed;
     }
 
+    void samplePlayer(float x, float y, float hx, float hy) {
+        playerX = hx;
+        playerY = hy;
+        if (hx != x || hy != y) playerBearing = (float)Math.toDegrees(Math.atan2(hy-y, hx-x));
+    }
+
     void emit(BulletField field, float dt, float x, float y, float hx, float hy) {
+        samplePlayer(x,y,hx,hy);
         if (untilFan <= .00001f) {
-            float aim = (float)Math.toDegrees(Math.atan2(hy-y, hx-x));
+            float aim = playerBearing;
             for (int ray=0; ray<FAN_COUNT; ray++) {
                 float angle = aim + FAN_DEGREES*(ray/(float)(FAN_COUNT-1)-.5f);
                 Bullet b = field.spawn(RING, x, y, angle);
@@ -74,7 +87,10 @@ public final class VampireIllusion {
                 child.order = b.order;
                 child.aim = b.aim;
                 float fraction = (b.order-1)/Math.max(1f,(float)Math.floor(TRACE_LENGTH/SPACING)-1);
-                child.turnRate = (b.cycle%2 == 0 ? FIRST_SPIN : -FIRST_SPIN)*(BASE_TURN+EXTRA_TURN*fraction);
+                // Offset neighboring traces' spin rates while retaining the bounds at both ends.
+                float traceBias = (float)Math.sin(Math.toRadians(b.trace*TRACE_PHASE));
+                float spinFraction = fraction + .65f*traceBias*fraction*(1-fraction);
+                child.turnRate = (b.cycle%2 == 0 ? FIRST_SPIN : -FIRST_SPIN)*(BASE_TURN+EXTRA_TURN*spinFraction);
                 child.delay = Math.max(0,ring.life+HOLD+RELEASE_STAGGER*fraction-(b.age+dt));
                 child.life = child.delay+ACTIVE_LIFE;
             }
@@ -84,19 +100,53 @@ public final class VampireIllusion {
     private void moveSeed(BulletField field, Bullet b, float dt) {
         float active = b.age+dt-b.delay;
         if (active <= 0) return;
+        if (b.age <= b.delay) {
+            // Snapshot once for the entire staggered release, then keep it on each bullet.
+            if (releasedCycle != b.cycle) {
+                releasedCycle = b.cycle;
+                releaseBearing = playerBearing;
+                focusX = playerX;
+                focusY = playerY;
+            }
+            b.aim = releaseBearing;
+            b.focusX = focusX;
+            b.focusY = focusY;
+            b.angle = b.aim + b.trace*TRACE_PHASE + (b.order-1)*ORDER_PHASE;
+        }
         dt = Math.min(dt, active);
+        float curlEnd = FULL_TURN_TIME+UNWIND_TIME;
+        if (active >= curlEnd) {
+            // Commit to a straight pass through the stored point; never turn back after crossing.
+            if (b.age-b.delay < curlEnd) {
+                double dx = b.focusX-b.x, dy = b.focusY-b.y;
+                if (dx != 0 || dy != 0) b.angle = (float)Math.toDegrees(Math.atan2(dy,dx));
+                b.life = Math.max(b.life, b.age+(float)Math.hypot(dx,dy)/MAX_SPEED+.5f);
+            }
+            b.speed = MAX_SPEED;
+            double rad = Math.toRadians(b.angle);
+            b.x += Math.cos(rad)*b.speed*dt;
+            b.y += Math.sin(rad)*b.speed*dt;
+            return;
+        }
         float unwind = Math.min(1, Math.max(0, (active-FULL_TURN_TIME)/UNWIND_TIME));
         float smooth = unwind*unwind*(3-2*unwind);
         b.angle += b.turnRate*(1-smooth)*dt;
         b.speed = START_SPEED+(MAX_SPEED-START_SPEED)*Math.min(1,active/ACCEL_TIME);
-        // A rotating velocity carried by a forward-moving fan. The curl fades into a
-        // diverging forward path, even for seeds whose last tangent points backwards.
-        float curl = (1-FORWARD_WEIGHT)*(1-smooth);
-        double theta = Math.toRadians(b.angle);
-        double forward = Math.toRadians(b.aim+(b.heading-b.aim)*.80f);
-        double dx = curl*Math.cos(theta)+(1-curl)*Math.cos(forward);
-        double dy = curl*Math.sin(theta)+(1-curl)*Math.sin(forward);
-        double stride = b.speed*dt/Math.max(.0001, Math.sqrt(dx*dx+dy*dy));
+        // Work in the wave's release frame: all seeds share its forward axis, while
+        // their out-of-phase orbits exchange space across the original traces.
+        float curl = INITIAL_CURL+(EXIT_CURL-INITIAL_CURL)*smooth;
+        double phase = Math.toRadians(b.angle-b.aim);
+        double along = FORWARD_WEIGHT+curl*Math.cos(phase);
+        double across = LATERAL_STRETCH*curl*Math.sin(phase);
+        double bearing = Math.toRadians(b.aim);
+        double ux = Math.cos(bearing), uy = Math.sin(bearing);
+        double dx = along*ux-across*uy, dy = along*uy+across*ux;
+        double distance = Math.hypot(b.focusX-b.x,b.focusY-b.y);
+        if (smooth > 0 && distance > .001) {
+            dx = dx*(1-smooth)+smooth*(b.focusX-b.x)/distance;
+            dy = dy*(1-smooth)+smooth*(b.focusY-b.y)/distance;
+        }
+        double stride = b.speed*dt/Math.max(.0001,Math.hypot(dx,dy));
         b.x += stride*dx;
         b.y += stride*dy;
     }
@@ -104,10 +154,16 @@ public final class VampireIllusion {
     void save(Bundle out) {
         out.put("fan_delay", untilFan);
         out.put("fan_cycle", cycle);
+        out.put("released_cycle", releasedCycle);
+        out.put("release_bearing", releaseBearing);
+        out.put("focus_x",focusX); out.put("focus_y",focusY);
     }
 
     void load(Bundle in) {
         untilFan = in.getFloat("fan_delay");
         cycle = in.getInt("fan_cycle");
+        releasedCycle = in.contains("focus_x") ? in.getInt("released_cycle") : -1;
+        releaseBearing = in.getFloat("release_bearing");
+        focusX = in.getFloat("focus_x"); focusY = in.getFloat("focus_y");
     }
 }
