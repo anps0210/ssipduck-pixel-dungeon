@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.BulletLayer;
 import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaOutro;
 import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRage;
 import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRageIntro;
+import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaImpact;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -211,6 +212,7 @@ public class GameScene extends PixelScene {
 	private BulletLayer bullets;
 	private RemiliaOutro outro;
 	private RemiliaRageIntro rageIntro;
+	private RemiliaImpact rageImpact;
 
 	public static boolean rageIntroActive() {
 		return scene != null && scene.bulletBoss != null && scene.bulletBoss.inRageIntro()
@@ -940,6 +942,7 @@ public class GameScene extends PixelScene {
 		} else {
 			if (outro != null) { outro.close(); outro = null; }
 			if (rageIntro != null) { rageIntro.hide(); rageIntro = null; }
+			clearRageImpact();
 		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
@@ -1039,8 +1042,17 @@ public class GameScene extends PixelScene {
 		if (actorThread == null || !actorThread.isAlive()) resolveRage(position);
 		else synchronized (actorThread) {
 			if (Actor.waitingBetweenActions) resolveRage(position);
-		}
+        }
+        if (rageImpact != null && !rageImpact.sample(position-RemiliaRage.IMPACT)) clearRageImpact();
 	}
+
+    private void clearRageImpact() {
+        if (rageImpact != null) {
+            rageImpact.killAndErase();
+            rageImpact.destroy();
+            rageImpact=null;
+        }
+    }
 
 	private void resolveRage(float position) {
 		Hero hero = Dungeon.hero;
@@ -1066,8 +1078,8 @@ public class GameScene extends PixelScene {
 		if ((position >= RemiliaRage.IMPACT || bulletBoss.rageMusicEnded) && bulletBoss.beginSurvival()) {
 			if (rageIntro != null) { rageIntro.hide(); rageIntro = null; }
 			hero.HP -= RemiliaRage.impactDamage(hero.HP);
-			addToFront(new Fader(0xFFFFFFFF, false));
-			shake(RemiliaRage.SHAKE,RemiliaRage.SHAKE_SECONDS);
+			rageImpact = new RemiliaImpact(hero.sprite.center().x,hero.sprite.center().y);
+            addToFront(rageImpact);
 			if (hero.HP <= 0) {
 				hero.die(bulletBoss);
 				if (!hero.isAlive()) Dungeon.fail(bulletBoss);

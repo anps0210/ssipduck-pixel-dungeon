@@ -7,17 +7,21 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import static com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRage.*;
 
-/** Modal input capture. The pooled rings are screen-space visuals, outside the collision field. */
+/** Modal input capture. The pooled orbs are screen-space visuals, outside the collision field. */
 public final class RemiliaRageIntro extends Window {
     private final Group stage = new Group();
     private final BossHealthBar bar;
     private final Image moon = new Image("effects/remilia/blood_moon.png");
     private final Image silhouette = new Image(Assets.Sprites.REMILIA,0,0,24,32);
-    private final Image[] rings = new Image[(int)Math.ceil(FLIGHT/EMIT_INTERVAL)+1];
+    private final Image[] orbs = new Image[(int)Math.ceil(FLIGHT/EMIT_INTERVAL)+1];
     private Image spear;
+    private final RemiliaShockwave release = new RemiliaShockwave();
+    private final Image[] trails = new Image[3];
+    private final ColorBlock[] streaks = new ColorBlock[9];
 
     public RemiliaRageIntro(BossHealthBar bar) {
         this.bar = bar;
@@ -27,14 +31,20 @@ public final class RemiliaRageIntro extends Window {
         add(stage);
         stage.add(new ColorBlock(cam.width,cam.height,0xff000000));
         stage.add(moon);
-        for (int i=0;i<rings.length;i++) {
-            rings[i] = new Image("effects/remilia/red_ring.png");
-            rings[i].scale.set(RING_SIZE/rings[i].width);
-            rings[i].visible = false;
-            stage.add(rings[i]);
+        for (int i=0;i<orbs.length;i++) {
+            orbs[i] = new Image("effects/remilia/red_large.png");
+            orbs[i].scale.set(ORB_SIZE/orbs[i].width);
+            orbs[i].visible = false;
+            stage.add(orbs[i]);
         }
         silhouette.hardlight(0,0,0);
         stage.add(silhouette);
+        stage.add(release);
+        for (int i=0;i<streaks.length;i++) {
+            streaks[i] = new ColorBlock(1,1,0xffe91c38);
+            streaks[i].visible = false;
+            stage.add(streaks[i]);
+        }
         at(0);
     }
 
@@ -45,46 +55,100 @@ public final class RemiliaRageIntro extends Window {
 
     public void at(float t) {
         Camera cam = stage.camera;
-        float x = cam.width*CENTER_X, y = cam.height*CENTER_Y;
+        float x = cam.scroll.x+(Game.width*CENTER_X-cam.x)/cam.zoom;
+        float y = cam.scroll.y+(Game.height*CENTER_Y-cam.y)/cam.zoom;
         float diameter = Math.min(cam.width,cam.height)*MOON_SIZE;
         moon.scale.set(diameter/moon.width);
-        center(moon,x,y);
+        float recoil = 1-progress(t,THROW,THROW+.16f);
+        float shake = t<THROW ? 0 : recoil*diameter*.022f;
+        center(moon,x+shake*(float)Math.cos((t-THROW)*105),y+shake*(float)Math.sin((t-THROW)*132));
         moon.alpha(progress(t,0,MOON_FADE));
-        float h = diameter*SILHOUETTE_SIZE;
+        // Reserve enough space above her head for the entire vertical weapon.
+        float h = Math.min(diameter*SILHOUETTE_SIZE,cam.height*.112f);
         silhouette.scale.set(h/silhouette.height);
         silhouette.visible = t>=RISE;
         center(silhouette,x,y+(cam.height+h-y)*(1-smooth(progress(t,RISE,CENTERED))));
 
         int last = (int)Math.floor((Math.min(t,FULL_HP-FLIGHT)-CONVERGE)/EMIT_INTERVAL);
-        int first = Math.max(0,last-rings.length+1);
+        int first = Math.max(0,last-orbs.length+1);
         int used = 0;
         for (int n=first;n<=last;n++) {
             float age = t-(CONVERGE+n*EMIT_INTERVAL);
             if (age<0 || age>=FLIGHT) continue;
             double angle = n*2.399963229728653;
             float dx = (float)Math.cos(angle), dy = (float)Math.sin(angle);
-            float edge = Math.min((cam.width/2f+RING_SIZE)/Math.abs(dx),
-                                  (cam.height/2f+RING_SIZE)/Math.abs(dy));
+            float edge = Math.min((cam.width/2f+ORB_SIZE)/Math.abs(dx),
+                                  (cam.height/2f+ORB_SIZE)/Math.abs(dy));
             float distance = edge*(1-age/FLIGHT);
-            Image ring = rings[used++];
+            Image ring = orbs[used++];
             ring.visible = true;
             center(ring,x+dx*distance,y+dy*distance);
         }
-        for (int i=used;i<rings.length;i++) rings[i].visible = false;
+        for (int i=used;i<orbs.length;i++) orbs[i].visible = false;
 
         if (t<FIRST_ARRIVAL) return;
         if (spear == null) {
-            spear = new Image("effects/remilia/gungnir.png");
-            spear.origin.set(spear.width/2,spear.height/2);
+            for (int i=0;i<trails.length;i++) {
+                trails[i]=weapon();
+                trails[i].hardlight(0xef1934);
+                stage.add(trails[i]);
+            }
+            spear=weapon();
             stage.add(spear);
         }
         float size = SPEAR_INITIAL+(SPEAR_CHARGED-SPEAR_INITIAL)*progress(t,FIRST_ARRIVAL,FULL_HP);
         size += (SPEAR_FINAL-SPEAR_CHARGED)*progress(t,FULL_HP,SPIN);
-        spear.scale.set(h*size/spear.height);
-        spear.angle = 405*smooth(progress(t,SPIN,AIMED));
-        // Image transformations pivot around the unscaled origin.
-        spear.x = x-spear.origin.x;
-        spear.y = y-spear.origin.y + (cam.height-y+h)*progress(t,THROW,IMPACT);
+        // The texture lies diagonally, so use its diagonal as the visible length.
+        float length=h*size;
+        float scale=length/(1.414214f*spear.height);
+        float overhead=y-h*.60f-length*.5f;
+        float pulled=overhead-h*.16f;
+        float target=cam.scroll.y+cam.height*.94f-length*.47f;
+        float pull=smooth(progress(t,AIMED,THROW));
+        float start=overhead+(pulled-overhead)*pull;
+        float angle=-135+360*smooth(progress(t,SPIN,TURN_DOWN))
+                        +180*smooth(progress(t,TURN_DOWN,AIMED));
+        float cy=throwY(t,start,target);
+        pose(spear,x,cy,scale,angle);
+        for (int i=0;i<trails.length;i++) {
+            float past=t-(i+1)*.023f;
+            Image ghost=trails[i];
+            ghost.visible=past>=THROW && t<=IMPACT;
+            if (ghost.visible) {
+                pose(ghost,x,throwY(past,pulled,target),scale,angle);
+                ghost.alpha(.34f-i*.08f);
+            }
+        }
+        float flight=progress(t,THROW,IMPACT);
+        for (int i=0;i<streaks.length;i++) {
+            ColorBlock line=streaks[i];
+            line.visible=flight>0 && flight<1;
+            if (!line.visible) continue;
+            float height=h*(.25f+.17f*(i%4))*flight;
+            line.size(i%3==0?2:1,height);
+            line.x=x+(i-4)*h*.13f;
+            line.y=cy-length*.15f-height-h*.17f*((i*7)%5);
+            line.alpha(.8f*flight);
+        }
+        release.sample(x,y,(t-THROW)/(IMPACT-THROW),diameter*.60f);
+    }
+
+    private static Image weapon() {
+        Image image=new Image("effects/remilia/gungnir.png");
+        image.originToCenter();
+        return image;
+    }
+
+    private static float throwY(float time,float start,float target) {
+        float p=progress(time,THROW,IMPACT);
+        return start+(target-start)*p*p*p;
+    }
+
+    private static void pose(Image image,float x,float y,float scale,float angle) {
+        image.x=x-image.origin.x;
+        image.y=y-image.origin.y;
+        image.angle=angle;
+        image.scale.set(scale);
     }
 
     @Override public void draw() {
