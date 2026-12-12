@@ -122,6 +122,18 @@ public final class RemiliaPattern {
             }
         }
     }
+    // Add phase-four emitters here. Inventory does not pause this simulation.
+    public synchronized void advanceRagePattern(float musicPosition, float dt, float hx, float hy,
+            float endX, float endY, float bossX, float bossY, int width, int height) {
+        field.advance(dt,dt,hx,hy,endX,endY,HERO_RADIUS,HIT_GRACE,width,height);
+    }
+
+    public synchronized void discard() {
+        field.clear(null);
+        field.immunity = 0;
+        clearPending = false;
+    }
+
     public synchronized Bundle save() {
         Bundle out = new Bundle();
         field.save(out);

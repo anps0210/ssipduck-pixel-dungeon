@@ -482,6 +482,7 @@ public class Dungeon {
 		
 		Dungeon.level = level;
 		hero.pos = pos;
+		if (level instanceof HallsBossLevel) ((HallsBossLevel)level).recordEntry(pos);
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();

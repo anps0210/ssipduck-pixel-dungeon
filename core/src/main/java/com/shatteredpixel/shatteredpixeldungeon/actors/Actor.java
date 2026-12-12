@@ -258,7 +258,7 @@ public abstract class Actor implements Bundlable {
 		do {
 			
 			current = null;
-			if (!interrupted && !Game.switchingScene()) {
+			if (!interrupted && !Game.switchingScene() && !com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.rageIntroActive()) {
 				float earliest = Float.MAX_VALUE;
 
 				synchronized (Actor.class) {

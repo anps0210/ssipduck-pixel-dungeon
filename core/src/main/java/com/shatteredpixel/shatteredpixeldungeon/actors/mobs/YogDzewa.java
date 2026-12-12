@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRage;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.RemiliaPattern;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -82,6 +83,25 @@ public class YogDzewa extends Mob {
 	public final RemiliaPattern normalPattern = new RemiliaPattern();
 	private int moveTurns;
 	private boolean returningHome;
+	private volatile boolean rageSurvival;
+	public boolean introPlaced, rageMusicEnded;
+	private int rageInitialHP;
+	public boolean inSurvival() { return playingOutro() && rageSurvival; }
+	public boolean inRageIntro() { return playingOutro() && !rageSurvival; }
+
+	public void advanceRage(float position) {
+		if (!playingOutro()) return;
+		HP = RemiliaRage.health(position,rageInitialHP,HT);
+
+	}
+
+
+	public boolean beginSurvival() {
+		if (!inRageIntro()) return false;
+		HP = HT;
+		rageSurvival = true;
+		return true;
+	}
 
 	public boolean normalPatternActive() {
 		return phase == FIGHTING && Dungeon.level instanceof HallsBossLevel;
@@ -139,7 +159,7 @@ public class YogDzewa extends Mob {
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 			if (lock != null) lock.addTime(taken / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 3f : 2f));
 		}
-		if (HP <= 0) die(src);
+		if (HP <= RemiliaRage.ENTRY_HP) die(src);
 	}
 
 	public void returnToArenaCenter() {
@@ -194,9 +214,10 @@ public class YogDzewa extends Mob {
 	@Override
 	public void die(Object cause) {
 		if (phase == OUTRO || phase == DEAD) return;
-		HP = 0;
+		rageInitialHP = HP = Math.max(0, Math.min(HP,RemiliaRage.ENTRY_HP));
 		finalCause = cause;
 		phase = OUTRO;
+		normalPattern.discard();
 		if (Dungeon.hero != null) Badges.validateTakingTheMick(cause);
 	}
 
@@ -249,6 +270,10 @@ public class YogDzewa extends Mob {
 		bundle.put("remilia_outro", playingOutro());
 		if (playingOutro()) {
 			bundle.put("outro_position", outroPosition);
+			bundle.put("rage_placed",introPlaced);
+			bundle.put("rage_initial",rageInitialHP);
+			bundle.put("rage_survival",rageSurvival);
+			bundle.put("rage_song_ended",rageMusicEnded);
 			bundle.put("hero_final_hit", finalCause == Dungeon.hero);
 		} else if (phase == FIGHTING) {
 			bundle.put("normal_pattern", normalPattern.save());
@@ -264,7 +289,11 @@ public class YogDzewa extends Mob {
 		phase = bundle.getInt("phase") == 0 ? WAITING : FIGHTING;
 		if (bundle.getBoolean("remilia_outro")) {
 			phase = OUTRO;
-			HP = 0;
+			introPlaced = bundle.getBoolean("rage_placed");
+			rageInitialHP = bundle.getInt("rage_initial");
+			rageSurvival = bundle.getBoolean("rage_survival");
+			rageMusicEnded = bundle.getBoolean("rage_song_ended");
+			if (rageSurvival) HP = HT;
 			outroPosition = bundle.getFloat("outro_position");
 			if (bundle.getBoolean("hero_final_hit")) finalCause = Dungeon.hero;
 		} else if (bundle.contains("normal_pattern")) {

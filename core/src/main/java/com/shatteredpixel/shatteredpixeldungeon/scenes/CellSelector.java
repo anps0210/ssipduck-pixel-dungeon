@@ -462,6 +462,7 @@ public class CellSelector extends ScrollArea {
 	}
 
 	public void processKeyHold() {
+		if (GameScene.rageIntroActive()) return;
 		//prioritize moving by controller stick over moving via keys
 		if (!directionFromAction(leftStickAction).isZero() && heldDelay < 0) {
 			enabled = Dungeon.hero.ready = true;

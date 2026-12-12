@@ -28,6 +28,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.BulletLayer;
 import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaOutro;
+import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRage;
+import com.shatteredpixel.shatteredpixeldungeon.effects.RemiliaRageIntro;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -207,6 +210,17 @@ public class GameScene extends PixelScene {
 	private YogDzewa bulletBoss;
 	private BulletLayer bullets;
 	private RemiliaOutro outro;
+	private RemiliaRageIntro rageIntro;
+
+	public static boolean rageIntroActive() {
+		return scene != null && scene.bulletBoss != null && scene.bulletBoss.inRageIntro()
+				&& Dungeon.hero != null && Dungeon.hero.isAlive();
+	}
+
+	private static boolean rageActive() {
+		return scene != null && scene.bulletBoss != null && scene.bulletBoss.playingOutro()
+				&& Dungeon.hero != null && Dungeon.hero.isAlive();
+	}
 	private Group gases;
 	private Group spells;
 	private Group statuses;
@@ -849,9 +863,10 @@ public class GameScene extends PixelScene {
 	
 	@Override
 	public synchronized void onPause() {
+		if (outro != null) outro.suspend();
 		if (bullets != null) bullets.resetSamples();
 		try {
-			if (!Dungeon.hero.ready) waitForActorThread(500, false);
+			if (!rageIntroActive() && !Dungeon.hero.ready) waitForActorThread(500, false);
 			Dungeon.saveAll();
 			Badges.saveGlobal();
 			Journal.saveGlobal();
@@ -897,14 +912,14 @@ public class GameScene extends PixelScene {
 
 		super.update();
 
-		if (bullets == null && bulletBoss != null && bulletBoss.normalPatternActive()
+		if (bullets == null && bulletBoss != null && (bulletBoss.normalPatternActive() || bulletBoss.inSurvival())
 				&& Dungeon.level.locked && Dungeon.hero.isAlive()) {
 			bullets = new BulletLayer(bulletBoss);
 			effects.add(bullets);
 		}
 		if (bullets != null) {
-			boolean paused = Game.switchingScene() || Game.elapsed <= 0 || interfaceBlockingHero()
-					|| (inventory != null && inventory.visible)
+			boolean paused = bulletBoss == null || Game.switchingScene() || Game.elapsed <= 0 || (!bulletBoss.inSurvival() && (interfaceBlockingHero()
+					|| (inventory != null && inventory.visible)))
 					|| SakuyaTimeStop.active(Dungeon.hero)
 					|| Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) != null;
 			bullets.tick(Math.min(.2f, Gdx.graphics.getDeltaTime()), paused);
@@ -920,21 +935,11 @@ public class GameScene extends PixelScene {
 			}
 		}
 
-		if (bulletBoss != null && bulletBoss.playingOutro() && Dungeon.hero.isAlive() && !Game.switchingScene()) {
-			if (outro == null) outro = new RemiliaOutro(bulletBoss);
-			if (outro.update(Math.min(.2f, Gdx.graphics.getDeltaTime())) && actorThread != null) {
-				synchronized (actorThread) {
-					if (Actor.waitingBetweenActions) {
-						outro.close();
-						outro = null;
-						bulletBoss.finishOutro();
-						bulletBoss = null;
-					}
-				}
-			}
-		} else if (outro != null) {
-			outro.close();
-			outro = null;
+		if (rageActive() && !Game.switchingScene()) {
+			updateRage();
+		} else {
+			if (outro != null) { outro.close(); outro = null; }
+			if (rageIntro != null) { rageIntro.hide(); rageIntro = null; }
 		}
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
@@ -945,7 +950,7 @@ public class GameScene extends PixelScene {
 			waterOfs = water.offsetY(); //re-assign to account for auto adjust
 		}
 
-		if (!Actor.processing() && Dungeon.hero.isAlive()) {
+		if (!rageIntroActive() && !Actor.processing() && Dungeon.hero.isAlive()) {
 			if (actorThread == null || !actorThread.isAlive()) {
 				
 				actorThread = new Thread() {
@@ -1005,13 +1010,73 @@ public class GameScene extends PixelScene {
 
 		}
 
-		cellSelector.enable(Dungeon.hero.ready);
+		cellSelector.enable(Dungeon.hero.ready && !rageIntroActive());
 
 		if (!toDestroy.isEmpty()) {
 			for (Gizmo g : toDestroy) {
 				g.destroy();
 			}
 			toDestroy.clear();
+		}
+	}
+
+	private void updateRage() {
+		if (!bulletBoss.rageMusicEnded) {
+			if (outro == null) outro = new RemiliaOutro(bulletBoss);
+			bulletBoss.rageMusicEnded = outro.update();
+		}
+		if (bulletBoss.inRageIntro() && rageIntro == null) {
+			for (Gizmo g : new ArrayList<>(members)) {
+				if (g instanceof Window) ((Window)g).hide();
+			}
+			cancelCellSelector();
+			rageIntro = new RemiliaRageIntro(boss);
+			addToFront(rageIntro);
+		}
+		float position = bulletBoss.outroPosition;
+		if (rageIntro != null) rageIntro.at(position);
+		// World mutations must wait for the worker to yield. A restored intro may have no worker yet.
+		if (actorThread == null || !actorThread.isAlive()) resolveRage(position);
+		else synchronized (actorThread) {
+			if (Actor.waitingBetweenActions) resolveRage(position);
+		}
+	}
+
+	private void resolveRage(float position) {
+		Hero hero = Dungeon.hero;
+		if (bulletBoss.inRageIntro() && !bulletBoss.introPlaced) {
+			int entry = ((HallsBossLevel)Dungeon.level).firstEntry();
+			Char occupant = Actor.findChar(entry);
+			if (occupant != null && occupant != hero) {
+				occupant.pos = hero.pos;
+				occupant.sprite.place(occupant.pos);
+			}
+			hero.interrupt();
+			hero.lastAction = null;
+			hero.sprite.interruptMotion();
+			hero.sprite.idle();
+			hero.busy();
+			hero.next();
+			hero.pos = entry;
+			hero.sprite.place(entry);
+			Dungeon.observe();
+			bulletBoss.introPlaced = true;
+		}
+		bulletBoss.advanceRage(position);
+		if ((position >= RemiliaRage.IMPACT || bulletBoss.rageMusicEnded) && bulletBoss.beginSurvival()) {
+			if (rageIntro != null) { rageIntro.hide(); rageIntro = null; }
+			hero.HP -= RemiliaRage.impactDamage(hero.HP);
+			addToFront(new Fader(0xFFFFFFFF, false));
+			shake(RemiliaRage.SHAKE,RemiliaRage.SHAKE_SECONDS);
+			if (hero.HP <= 0) {
+				hero.die(bulletBoss);
+				if (!hero.isAlive()) Dungeon.fail(bulletBoss);
+			}
+		}
+		if (bulletBoss.rageMusicEnded && hero.isAlive()) {
+			if (outro != null) { outro.close(); outro = null; }
+			bulletBoss.finishOutro();
+			bulletBoss = null;
 		}
 	}
 
@@ -1101,6 +1166,7 @@ public class GameScene extends PixelScene {
 	
 	@Override
 	protected void onBackPressed() {
+		if (rageActive()) { if (!rageIntroActive()) cancel(); return; }
 		if (!cancel()) {
 			add( new WndGame() );
 		}
@@ -1487,6 +1553,10 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void show( Window wnd ) {
+		if (rageActive() && (rageIntroActive() || wnd instanceof WndGame || wnd instanceof WndSettings)) {
+			wnd.destroy();
+			return;
+		}
 		if (scene != null) {
 			cancel();
 
@@ -1533,6 +1603,7 @@ public class GameScene extends PixelScene {
 	}
 
 	public static void toggleInvPane(){
+		if (rageIntroActive()) return;
 		if (scene != null && scene.inventory != null){
 			if (scene.inventory.visible){
 				scene.inventory.visible = scene.inventory.active = invVisible = false;
@@ -1689,6 +1760,7 @@ public class GameScene extends PixelScene {
 	}
 	
 	public static void handleCell( int cell ) {
+		if (rageIntroActive()) return;
 		cellSelector.select( cell, PointerEvent.LEFT );
 	}
 	

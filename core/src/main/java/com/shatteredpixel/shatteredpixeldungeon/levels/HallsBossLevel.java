@@ -74,6 +74,10 @@ public class HallsBossLevel extends Level {
 		return exit() + width()*3;
 	}
 
+	private int firstEntry = -1;
+	public void recordEntry(int cell) { if (firstEntry < 0) firstEntry = cell; }
+	public int firstEntry() { return firstEntry < 0 ? entrance() : firstEntry; }
+
 	public void revealArena() {
 		revealed = true;
 		java.util.Arrays.fill(visited, true);
@@ -91,6 +95,7 @@ public class HallsBossLevel extends Level {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put("remilia_revealed", revealed);
+		bundle.put("remilia_entry", firstEntry);
 	}
 
 	@Override
@@ -282,6 +287,7 @@ public class HallsBossLevel extends Level {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		firstEntry = bundle.contains("remilia_entry") ? bundle.getInt("remilia_entry") : entrance();
 		revealed = bundle.getBoolean("remilia_revealed") || map[exit()] == Terrain.EXIT;
 		boolean legacyFight = false;
 		for (Mob m : mobs){

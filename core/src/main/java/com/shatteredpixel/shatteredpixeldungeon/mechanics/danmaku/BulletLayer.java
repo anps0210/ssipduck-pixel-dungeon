@@ -37,7 +37,7 @@ public final class BulletLayer extends Group {
     }
 
     public boolean inCombat() {
-        return boss.normalPatternActive() && Dungeon.level.locked && Dungeon.hero.isAlive();
+        return (boss.normalPatternActive() || boss.inSurvival()) && Dungeon.level.locked && Dungeon.hero.isAlive();
     }
 
     public void resetSamples() { sampled = false; }
@@ -58,10 +58,14 @@ public final class BulletLayer extends Group {
         float x = h.x+h.width()/2, y = h.y+h.height()/2;
         float ex = b.x+b.width()/2, ey = b.y+b.height()/2;
         synchronized (pattern) {
+            if (!inCombat()) { visible = sampled = false; return; }
             if (pattern.clearPreviousWave(BulletLayer::gooBurst)) sampled = false;
             if (!paused && sampled) {
                 boolean acting = h.isMoving || !hero.ready || hero.curAction != null || hero.resting;
-                pattern.advance(elapsed, acting, hx, hy, x, y, bx, by, ex, ey,
+                if (boss.inSurvival()) {
+                    pattern.advanceRagePattern(boss.outroPosition,elapsed,hx,hy,x,y,ex,ey,
+                            Dungeon.level.width()*DungeonTilemap.SIZE,Dungeon.level.height()*DungeonTilemap.SIZE);
+                } else pattern.advance(elapsed, acting, hx, hy, x, y, bx, by, ex, ey,
                         Dungeon.level.width()*DungeonTilemap.SIZE, Dungeon.level.height()*DungeonTilemap.SIZE);
             }
         }
@@ -112,7 +116,7 @@ public final class BulletLayer extends Group {
 
     public void resolveCombatEvents() {
         applyPendingHit();
-        if (inCombat() && pattern.startThirdIfReady()) {
+        if (boss.normalPatternActive() && inCombat() && pattern.startThirdIfReady()) {
             boss.returnToArenaCenter();
             pattern.clearPreviousWave(BulletLayer::gooBurst);
             sampled = false;
