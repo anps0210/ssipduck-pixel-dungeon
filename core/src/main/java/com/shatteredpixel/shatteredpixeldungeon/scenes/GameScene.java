@@ -910,7 +910,7 @@ public class GameScene extends PixelScene {
 			bullets.tick(Math.min(.2f, Gdx.graphics.getDeltaTime()), paused);
 			if (!paused && bullets.inCombat() && actorThread != null) {
 				synchronized (actorThread) {
-					if (Actor.waitingBetweenActions) bullets.applyPendingHit();
+					if (Actor.waitingBetweenActions) bullets.resolveCombatEvents();
 				}
 			}
 			if (!bullets.inCombat()) {

@@ -37,6 +37,9 @@ public final class BulletField {
     }
 
     public static final class Bullet {
+        private float cachedAngle;
+        private double dirX, dirY;
+        public float focusX, focusY;
         public int type, cycle, trace, order;
         public float originX, originY, heading, aim, delay;
         public float x, y, angle, speed, age, life, acceleration, turnRate;
@@ -59,6 +62,7 @@ public final class BulletField {
         b.type = type;
         b.cycle = b.trace = b.order = 0;
         b.delay = 0;
+        b.focusX = x; b.focusY = y;
         b.originX = x;
         b.originY = y;
         b.heading = b.aim = angle;
@@ -66,11 +70,25 @@ public final class BulletField {
         b.y = y;
         b.age = 0;
         b.angle = angle;
+        b.cachedAngle = Float.NaN;
         b.speed = spec.speed;
         b.life = spec.life;
         b.acceleration = spec.acceleration;
         b.turnRate = spec.turnRate;
         return b;
+    }
+
+    public interface ClearEffect { void at(float x, float y); }
+
+    void clear(ClearEffect effect) {
+        if (effect != null) {
+            for (int i=0; i<count; i++) {
+                Bullet b = get(i);
+                effect.at(b.x,b.y);
+            }
+        }
+        count = 0;
+        pendingDamage = 0;
     }
 
     private void remove(int index) {
@@ -101,9 +119,14 @@ public final class BulletField {
                 if (t.motion != null) t.motion.advance(b, dt);
                 b.speed += b.acceleration*dt;
                 b.angle += b.turnRate*dt;
-                double radians = Math.toRadians(b.angle);
-                b.x += Math.cos(radians)*b.speed*dt;
-                b.y += Math.sin(radians)*b.speed*dt;
+                if (b.cachedAngle != b.angle) {
+                    double radians = Math.toRadians(b.angle);
+                    b.dirX = Math.cos(radians);
+                    b.dirY = Math.sin(radians);
+                    b.cachedAngle = b.angle;
+                }
+                b.x += b.dirX*b.speed*dt;
+                b.y += b.dirY*b.speed*dt;
             }
             b.age += dt;
             float dx = b.x-width/2, dy = b.y-height/2;
@@ -126,7 +149,7 @@ public final class BulletField {
     }
 
     void save(Bundle out) {
-        float[] data = new float[count*17];
+        float[] data = new float[count*19];
         int j = 0;
         for (int i = 0; i < count; i++) {
             Bullet b = get(i);
@@ -136,8 +159,9 @@ public final class BulletField {
             data[j++] = b.cycle; data[j++] = b.trace; data[j++] = b.order;
             data[j++] = b.originX; data[j++] = b.originY; data[j++] = b.heading;
             data[j++] = b.aim; data[j++] = b.delay;
+            data[j++] = b.focusX; data[j++] = b.focusY;
         }
-        out.put("bullet_stride", 17);
+        out.put("bullet_stride", 19);
         out.put("bullets", data);
         out.put("immunity", immunity);
         out.put("pending", pendingDamage);
@@ -147,17 +171,25 @@ public final class BulletField {
         count = 0;
         float[] data = in.getFloatArray("bullets");
         int stride = in.contains("bullet_stride") ? in.getInt("bullet_stride") : 9;
-        if (stride != 9 && stride != 17) throw new IllegalArgumentException("Unknown bullet record size");
+        if (stride != 9 && stride != 17 && stride != 19) throw new IllegalArgumentException("Unknown bullet record size");
         for (int j = 0; j+stride <= data.length; j += stride) {
             int type = (int)data[j];
             if (type < 0 || type >= types.length) continue;
             Bullet b = spawn(type, data[j+1], data[j+2], data[j+3]);
             b.speed = data[j+4]; b.age = data[j+5]; b.life = data[j+6];
             b.acceleration = data[j+7]; b.turnRate = data[j+8];
-            if (stride == 17) {
+            if (stride >= 17) {
                 b.cycle = (int)data[j+9]; b.trace = (int)data[j+10]; b.order = (int)data[j+11];
                 b.originX = data[j+12]; b.originY = data[j+13]; b.heading = data[j+14];
                 b.aim = data[j+15]; b.delay = data[j+16];
+                if (stride == 19) {
+                    b.focusX = data[j+17]; b.focusY = data[j+18];
+                } else {
+                    // Old in-flight waves stored only a bearing. Finish them on that bearing.
+                    double rad = Math.toRadians(b.aim);
+                    b.focusX = b.x+(float)Math.cos(rad)*b.speed*Math.max(0,b.life-b.age);
+                    b.focusY = b.y+(float)Math.sin(rad)*b.speed*Math.max(0,b.life-b.age);
+                }
             }
         }
         immunity = in.getFloat("immunity");

@@ -23,6 +23,9 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.RemiliaPattern;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
+import com.watabou.noosa.Game;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.danmaku.VampireIllusion;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -69,18 +72,25 @@ public class YogDzewa extends Mob {
 	public boolean restoredLegacyFight;
 	private Object finalCause;
 
+	public boolean encounterStarted() {
+		return phase != WAITING;
+	}
+
 	public boolean playingOutro() {
 		return phase == OUTRO;
 	}
 	public final RemiliaPattern normalPattern = new RemiliaPattern();
 	private int moveTurns;
+	private boolean returningHome;
 
 	public boolean normalPatternActive() {
 		return phase == FIGHTING && Dungeon.level instanceof HallsBossLevel;
 	}
 
 	private void normalPatternTurn() {
-		if (++moveTurns >= RemiliaPattern.MOVE_TURNS && !rooted) {
+		boolean moveNow = normalPattern.reachedTransition() ? !rooted && normalPattern.transitionMove()
+				: ++moveTurns >= RemiliaPattern.MOVE_TURNS;
+		if (moveNow && !rooted) {
 			moveTurns = 0;
 			int offset = Random.Int(8);
 			for (int i = 0; i < 8; i++) {
@@ -119,6 +129,10 @@ public class YogDzewa extends Mob {
 		if (phase != FIGHTING) return;
 		int before = HP;
 		super.damage(dmg, src);
+		if (HP > 0 && HP <= VampireIllusion.START_HP && Dungeon.level instanceof HallsBossLevel
+				&& !normalPattern.inSpell() && !returningHome) {
+			returnToArenaCenter();
+		}
 		normalPattern.observeHealth(HP);
 		int taken = before - HP;
 		if (taken > 0) {
@@ -126,6 +140,32 @@ public class YogDzewa extends Mob {
 			if (lock != null) lock.addTime(taken / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 3f : 2f));
 		}
 		if (HP <= 0) die(src);
+	}
+
+	public void returnToArenaCenter() {
+		returningHome = true;
+		try {
+			int spawn = ((HallsBossLevel)Dungeon.level).bossSpawnCell();
+			if (pos != spawn) {
+				Char occupant = Actor.findChar(spawn);
+				if (occupant != null) {
+					int vacant = pos;
+					for (int offset : PathFinder.NEIGHBOURS8) {
+						int cell = spawn + offset;
+						if (Dungeon.level.passable[cell] && Actor.findChar(cell) == null
+								&& (!Char.hasProp(occupant, Property.LARGE) || Dungeon.level.openSpace[cell])) {
+							vacant = cell;
+							break;
+						}
+					}
+					ScrollOfTeleportation.appear(occupant, vacant);
+				}
+				ScrollOfTeleportation.appear(this, spawn);
+			}
+			moveTurns = 0;
+		} finally {
+			returningHome = false;
+		}
 	}
 
 	public void updateVisibility( Level level ){
@@ -185,6 +225,13 @@ public class YogDzewa extends Mob {
 	public void notice() {
 		if (phase == WAITING) {
 			phase = FIGHTING;
+			if (Dungeon.level instanceof HallsBossLevel) {
+				HallsBossLevel arena = (HallsBossLevel)Dungeon.level;
+				arena.revealArena();
+				Game.runOnRenderThread(() -> {
+					if (Dungeon.level == arena && normalPatternActive()) arena.playLevelMusic();
+				});
+			}
 			BossHealthBar.assignBoss(this);
 			yell(Messages.get(this, "notice"));
 			for (Char ch : Actor.chars()){
