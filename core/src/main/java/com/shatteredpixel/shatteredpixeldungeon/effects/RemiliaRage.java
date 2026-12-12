@@ -9,14 +9,31 @@ public final class RemiliaRage {
     public static final float MOON_FADE = 8, RISE = 10, CENTERED = 15;
     public static final float CONVERGE = 21, FLIGHT = 1.25f, EMIT_INTERVAL = .019f;
     public static final float FIRST_ARRIVAL = CONVERGE + FLIGHT, FULL_HP = 30;
-    // Low-frequency downbeat in remil2.mp3, immediately after the break at 33.9 s.
-    public static final float IMPACT = 34.02f, THROW = IMPACT-.21f, AIMED = THROW-.18f;
-    public static final float TURN_DOWN = AIMED-.18f, SPIN = 33;
+    // Playback-calibrated impact. Keep the aim, draw-back and flight relative to this cue.
+    public static final float IMPACT = 35.02f, THROW = IMPACT-.21f, AIMED = THROW-.18f;
+    public static final float TURN_DOWN = AIMED-.18f, SPIN = 34;
     public static final float INVERT_END = .055f, FLASH_END = .24f;
     public static final float CENTER_X = .5f, CENTER_Y = .5f, MOON_SIZE = .52f;
     public static final float SILHOUETTE_SIZE = .48f, ORB_SIZE = 16;
     public static final float SPEAR_INITIAL = .12f, SPEAR_CHARGED = 1.05f, SPEAR_FINAL = 3;
     public static final float DAMAGE_RATIO = .5f, SHAKE = 5, SHAKE_SECONDS = .5f;
+
+    // Percussive accents measured from remil2.mp3, in playback seconds.
+    private static final float[] DRUM_HITS = {
+        25.15f, 25.42f, 26.23f, 26.64f, 26.92f, 27.33f, 27.74f,
+        28.01f, 28.28f, 28.42f, 28.83f, 29.10f, 29.37f, 29.51f, 29.92f
+    };
+    public static final float MOON_GROWTH = .33f, DRUM_ZOOM = .085f, DRUM_RED = .15f;
+
+    public static float drumPulse(float t) {
+        for (int i=DRUM_HITS.length-1;i>=0;i--) {
+            float age = t-DRUM_HITS[i];
+            if (age<0) continue;
+            if (age>=.13f) return 0;
+            return age<.02f ? smooth(age/.02f) : 1-smooth((age-.02f)/.11f);
+        }
+        return 0;
+    }
 
     public static float progress(float time, float start, float end) {
         return Math.max(0, Math.min(1,(time-start)/(end-start)));

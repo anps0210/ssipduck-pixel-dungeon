@@ -16,6 +16,7 @@ public final class RemiliaRageIntro extends Window {
     private final Group stage = new Group();
     private final BossHealthBar bar;
     private final Image moon = new Image("effects/remilia/blood_moon.png");
+    private final ColorBlock drumWash;
     private final Image silhouette = new Image(Assets.Sprites.REMILIA,0,0,24,32);
     private final Image[] orbs = new Image[(int)Math.ceil(FLIGHT/EMIT_INTERVAL)+1];
     private Image spear;
@@ -45,6 +46,9 @@ public final class RemiliaRageIntro extends Window {
             streaks[i].visible = false;
             stage.add(streaks[i]);
         }
+        drumWash = new ColorBlock(cam.width,cam.height,0xffd21425);
+        drumWash.camera = cam;
+        add(drumWash);
         at(0);
     }
 
@@ -58,18 +62,27 @@ public final class RemiliaRageIntro extends Window {
         float x = cam.scroll.x+(Game.width*CENTER_X-cam.x)/cam.zoom;
         float y = cam.scroll.y+(Game.height*CENTER_Y-cam.y)/cam.zoom;
         float diameter = Math.min(cam.width,cam.height)*MOON_SIZE;
-        moon.scale.set(diameter/moon.width);
+        float beat = drumPulse(t);
+        float zoom = 1+DRUM_ZOOM*beat;
+        float absorbed = smooth(progress(t,FIRST_ARRIVAL,THROW));
+        moon.scale.set(diameter*(1+MOON_GROWTH*absorbed)*zoom/moon.width);
+        moon.rm = 1+.30f*absorbed;
+        moon.ra = .12f*absorbed;
+        moon.gm = 1-.17f*absorbed;
+        moon.bm = 1-.26f*absorbed;
+        drumWash.visible = beat>0;
+        drumWash.alpha(DRUM_RED*beat);
         float recoil = 1-progress(t,THROW,THROW+.16f);
         float shake = t<THROW ? 0 : recoil*diameter*.022f;
         center(moon,x+shake*(float)Math.cos((t-THROW)*105),y+shake*(float)Math.sin((t-THROW)*132));
         moon.alpha(progress(t,0,MOON_FADE));
         // Reserve enough space above her head for the entire vertical weapon.
-        float h = Math.min(diameter*SILHOUETTE_SIZE,cam.height*.112f);
+        float h = Math.min(diameter*SILHOUETTE_SIZE,cam.height*.112f)*zoom;
         silhouette.scale.set(h/silhouette.height);
         silhouette.visible = t>=RISE;
         center(silhouette,x,y+(cam.height+h-y)*(1-smooth(progress(t,RISE,CENTERED))));
 
-        int last = (int)Math.floor((Math.min(t,FULL_HP-FLIGHT)-CONVERGE)/EMIT_INTERVAL);
+        int last = (int)Math.floor((Math.min(t,THROW-FLIGHT)-CONVERGE)/EMIT_INTERVAL);
         int first = Math.max(0,last-orbs.length+1);
         int used = 0;
         for (int n=first;n<=last;n++) {
@@ -79,9 +92,10 @@ public final class RemiliaRageIntro extends Window {
             float dx = (float)Math.cos(angle), dy = (float)Math.sin(angle);
             float edge = Math.min((cam.width/2f+ORB_SIZE)/Math.abs(dx),
                                   (cam.height/2f+ORB_SIZE)/Math.abs(dy));
-            float distance = edge*(1-age/FLIGHT);
+            float distance = edge*(1-age/FLIGHT)*zoom;
             Image ring = orbs[used++];
             ring.visible = true;
+            ring.scale.set(ORB_SIZE*zoom/ring.width);
             center(ring,x+dx*distance,y+dy*distance);
         }
         for (int i=used;i<orbs.length;i++) orbs[i].visible = false;
