@@ -19,7 +19,10 @@ public final class RemiliaRageIntro extends Window {
     private final ColorBlock drumWash;
     private final Image silhouette = new Image(Assets.Sprites.REMILIA,0,0,24,32);
     private final Image[] orbs = new Image[(int)Math.ceil(FLIGHT/EMIT_INTERVAL)+1];
-    private Image spear;
+    private FormingGungnir spear;
+    private final RemiliaChargeFlow feed = new RemiliaChargeFlow();
+    private final com.watabou.noosa.Halo halo = new com.watabou.noosa.Halo(1,0xff1738,0);
+    private final Image seal = Effects.get(Effects.Type.RIPPLE);
     private final RemiliaShockwave release = new RemiliaShockwave();
     private final Image[] trails = new Image[3];
     private final ColorBlock[] streaks = new ColorBlock[9];
@@ -31,7 +34,11 @@ public final class RemiliaRageIntro extends Window {
         stage.camera = cam;
         add(stage);
         stage.add(new ColorBlock(cam.width,cam.height,0xff000000));
+        stage.add(halo);
         stage.add(moon);
+        seal.hardlight(0xff414d);
+        seal.originToCenter();
+        stage.add(seal);
         for (int i=0;i<orbs.length;i++) {
             orbs[i] = new Image("effects/remilia/red_large.png");
             orbs[i].scale.set(ORB_SIZE/orbs[i].width);
@@ -40,6 +47,7 @@ public final class RemiliaRageIntro extends Window {
         }
         silhouette.hardlight(0,0,0);
         stage.add(silhouette);
+        stage.add(feed);
         stage.add(release);
         for (int i=0;i<streaks.length;i++) {
             streaks[i] = new ColorBlock(1,1,0xffe91c38);
@@ -74,10 +82,21 @@ public final class RemiliaRageIntro extends Window {
         drumWash.alpha(DRUM_RED*beat);
         float recoil = 1-progress(t,THROW,THROW+.16f);
         float shake = t<THROW ? 0 : recoil*diameter*.022f;
-        center(moon,x+shake*(float)Math.cos((t-THROW)*105),y+shake*(float)Math.sin((t-THROW)*132));
+        center(moon,x+MOON_SHIFT_X+shake*(float)Math.cos((t-THROW)*105),y+shake*(float)Math.sin((t-THROW)*132));
         moon.alpha(progress(t,0,MOON_FADE));
+        float moonX=moon.x+moon.width()/2, moonY=moon.y+moon.height()/2;
+        halo.radius(moon.width()*.71f);
+        halo.point(moonX,moonY);
+        halo.alpha(.55f*absorbed);
+        seal.scale.set(moon.width()*1.13f/seal.width);
+        seal.x=moonX-seal.origin.x;
+        seal.y=moonY-seal.origin.y;
+        seal.angle=absorbed*55;
+        seal.alpha(.36f*absorbed);
         // Reserve enough space above her head for the entire vertical weapon.
-        float h = Math.min(diameter*SILHOUETTE_SIZE,cam.height*.112f)*zoom;
+        float baseH = Math.min(diameter*SILHOUETTE_SIZE,cam.height*.112f);
+        float h = baseH*zoom;
+        float anchorX=x+baseH*ANCHOR_X, anchorY=y+baseH*ANCHOR_Y;
         silhouette.scale.set(h/silhouette.height);
         silhouette.visible = t>=RISE;
         center(silhouette,x,y+(cam.height+h-y)*(1-smooth(progress(t,RISE,CENTERED))));
@@ -100,36 +119,40 @@ public final class RemiliaRageIntro extends Window {
         }
         for (int i=used;i<orbs.length;i++) orbs[i].visible = false;
 
-        if (t<FIRST_ARRIVAL) return;
+        feed.sample(t,x,y,h,anchorX,anchorY);
+        if (t<FORM_START) return;
         if (spear == null) {
             for (int i=0;i<trails.length;i++) {
                 trails[i]=weapon();
                 trails[i].hardlight(0xef1934);
                 stage.add(trails[i]);
             }
-            spear=weapon();
+            spear=new FormingGungnir();
             stage.add(spear);
         }
-        float size = SPEAR_INITIAL+(SPEAR_CHARGED-SPEAR_INITIAL)*progress(t,FIRST_ARRIVAL,FULL_HP);
-        size += (SPEAR_FINAL-SPEAR_CHARGED)*progress(t,FULL_HP,SPIN);
+        float forming=progress(t,FORM_START,FULL_HP);
+        spear.reveal=(float)Math.pow(forming,FORM_EXPONENT);
+        float size=SPEAR_INITIAL+(SPEAR_CHARGED-SPEAR_INITIAL)*(float)Math.pow(forming,GROW_EXPONENT);
+        size += (SPEAR_FINAL-SPEAR_CHARGED)*(float)Math.pow(progress(t,FULL_HP,SPIN),GROW_EXPONENT);
         // The texture lies diagonally, so use its diagonal as the visible length.
         float length=h*size;
         float scale=length/(1.414214f*spear.height);
-        float overhead=y-h*.60f-length*.5f;
+        float overhead=anchorY-(spear.origin.x-FormingGungnir.TAIL)*1.414214f*scale;
+        spear.edgeY=anchorY+scale-(FormingGungnir.TIP-FormingGungnir.TAIL+1)*1.414214f*scale*spear.reveal;
         float pulled=overhead-h*.16f;
         float target=cam.scroll.y+cam.height*.94f-length*.47f;
         float pull=smooth(progress(t,AIMED,THROW));
         float start=overhead+(pulled-overhead)*pull;
-        float angle=-135+360*smooth(progress(t,SPIN,TURN_DOWN))
-                        +180*smooth(progress(t,TURN_DOWN,AIMED));
+        float spin=progress(t,SPIN,AIMED);
+        float angle=-135+540*spin*spin*spin*(10+spin*(-15+6*spin));
         float cy=throwY(t,start,target);
-        pose(spear,x,cy,scale,angle);
+        pose(spear,anchorX,cy,scale,angle);
         for (int i=0;i<trails.length;i++) {
             float past=t-(i+1)*.023f;
             Image ghost=trails[i];
             ghost.visible=past>=THROW && t<=IMPACT;
             if (ghost.visible) {
-                pose(ghost,x,throwY(past,pulled,target),scale,angle);
+                pose(ghost,anchorX,throwY(past,pulled,target),scale,angle);
                 ghost.alpha(.34f-i*.08f);
             }
         }
@@ -140,7 +163,7 @@ public final class RemiliaRageIntro extends Window {
             if (!line.visible) continue;
             float height=h*(.25f+.17f*(i%4))*flight;
             line.size(i%3==0?2:1,height);
-            line.x=x+(i-4)*h*.13f;
+            line.x=anchorX+(i-4)*h*.13f;
             line.y=cy-length*.15f-height-h*.17f*((i*7)%5);
             line.alpha(.8f*flight);
         }

@@ -9,9 +9,12 @@ public final class RemiliaRage {
     public static final float MOON_FADE = 8, RISE = 10, CENTERED = 15;
     public static final float CONVERGE = 21, FLIGHT = 1.25f, EMIT_INTERVAL = .019f;
     public static final float FIRST_ARRIVAL = CONVERGE + FLIGHT, FULL_HP = 30;
-    // Playback-calibrated impact. Keep the aim, draw-back and flight relative to this cue.
-    public static final float IMPACT = 35.02f, THROW = IMPACT-.21f, AIMED = THROW-.18f;
-    public static final float TURN_DOWN = AIMED-.18f, SPIN = 34;
+    public static final float SPIN = 33, THROW = 33.96f, AIMED = THROW-.18f, IMPACT = THROW+.21f;
+    public static final float FEED_RATE = 32, FEED_TRAVEL = .62f, WHITE_SHARE = .29f;
+    public static final float BODY_Y = .12f, BODY_RANGE_X = .14f, BODY_RANGE_Y = .08f, FEED_CURVE = .29f;
+    public static final float ANCHOR_X = 0, ANCHOR_Y = -.66f, MOON_SHIFT_X = 5;
+    public static final float FORM_EXPONENT = .85f, GROW_EXPONENT = 1.15f;
+    public static final float FORM_START = FIRST_ARRIVAL+FEED_TRAVEL;
     public static final float INVERT_END = .055f, FLASH_END = .24f;
     public static final float CENTER_X = .5f, CENTER_Y = .5f, MOON_SIZE = .52f;
     public static final float SILHOUETTE_SIZE = .48f, ORB_SIZE = 16;
