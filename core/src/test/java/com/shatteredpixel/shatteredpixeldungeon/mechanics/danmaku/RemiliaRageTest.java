@@ -19,6 +19,16 @@ public class RemiliaRageTest {
         assertEquals(4,RemiliaRage.impactDamage(8));
     }
 
+    @Test public void weaponStillFormsAfterHealingAndFinishesBeforeRotation() {
+        assertEquals(0,RemiliaRage.formation(RemiliaRage.FORM_START),0);
+        float atHeal=RemiliaRage.formation(RemiliaRage.FULL_HP);
+        assertTrue(atHeal>0 && atHeal<1);
+        assertTrue(RemiliaRage.formation(32)>atHeal);
+        assertTrue(RemiliaRage.weaponSize(32)>RemiliaRage.weaponSize(30));
+        assertEquals(1,RemiliaRage.formation(RemiliaRage.SPIN),0);
+        assertEquals(.21f,RemiliaRage.IMPACT-RemiliaRage.THROW,.0001f);
+    }
+
     @Test public void impactStateIsConsumedOnceAcrossSavesAndBossRemainsInvincible() {
         YogDzewa boss = new YogDzewa();
         boss.die(this);

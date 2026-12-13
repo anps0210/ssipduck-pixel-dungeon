@@ -20,6 +20,7 @@ public final class RemiliaRageIntro extends Window {
     private final Image silhouette = new Image(Assets.Sprites.REMILIA,0,0,24,32);
     private final Image[] orbs = new Image[(int)Math.ceil(FLIGHT/EMIT_INTERVAL)+1];
     private FormingGungnir spear;
+    private final RemiliaForge forge = new RemiliaForge();
     private final RemiliaChargeFlow feed = new RemiliaChargeFlow();
     private final com.watabou.noosa.Halo halo = new com.watabou.noosa.Halo(1,0xff1738,0);
     private final Image seal = Effects.get(Effects.Type.RIPPLE);
@@ -129,16 +130,15 @@ public final class RemiliaRageIntro extends Window {
             }
             spear=new FormingGungnir();
             stage.add(spear);
+            stage.add(forge);
         }
-        float forming=progress(t,FORM_START,FULL_HP);
-        spear.reveal=(float)Math.pow(forming,FORM_EXPONENT);
-        float size=SPEAR_INITIAL+(SPEAR_CHARGED-SPEAR_INITIAL)*(float)Math.pow(forming,GROW_EXPONENT);
-        size += (SPEAR_FINAL-SPEAR_CHARGED)*(float)Math.pow(progress(t,FULL_HP,SPIN),GROW_EXPONENT);
+        spear.reveal(formation(t));
+        float size=weaponSize(t);
+        forge.sample(t,anchorX,anchorY,baseH,spear);
         // The texture lies diagonally, so use its diagonal as the visible length.
         float length=h*size;
         float scale=length/(1.414214f*spear.height);
         float overhead=anchorY-(spear.origin.x-FormingGungnir.TAIL)*1.414214f*scale;
-        spear.edgeY=anchorY+scale-(FormingGungnir.TIP-FormingGungnir.TAIL+1)*1.414214f*scale*spear.reveal;
         float pulled=overhead-h*.16f;
         float target=cam.scroll.y+cam.height*.94f-length*.47f;
         float pull=smooth(progress(t,AIMED,THROW));
